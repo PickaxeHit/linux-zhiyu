@@ -15,6 +15,7 @@ audio/snd-q6dsp-common.ko	sound/soc/qcom/qdsp6/snd-q6dsp-common.ko
 audio/snd-seq-device.ko	sound/core/snd-seq-device.ko
 audio/snd-soc-aw882xx.ko	sound/soc/codecs/snd-soc-aw882xx.ko
 audio/snd-soc-core.ko	sound/soc/snd-soc-core.ko
+audio/snd-soc-hdmi-codec.ko	sound/soc/codecs/snd-soc-hdmi-codec.ko
 audio/snd-soc-lpass-macro-common.ko	sound/soc/codecs/snd-soc-lpass-macro-common.ko
 audio/snd-soc-lpass-va-macro.ko	sound/soc/codecs/snd-soc-lpass-va-macro.ko
 audio/snd-soc-lpass-tx-macro.ko	sound/soc/codecs/snd-soc-lpass-tx-macro.ko

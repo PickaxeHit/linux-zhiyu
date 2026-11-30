@@ -81,3 +81,16 @@ dnl connection (device logger -> stream logger) that goes into the backend's
 dnl GRAPH_OPEN payload.  An empty control name (as this line used to have)
 dnl produces no control and therefore no connection for the DSP.
 STREAM_DEVICE_CAPTURE_ROUTE(FRONTEND_DAI_MULTIMEDIA3, ``MultiMedia3 Mixer'', ``TX_CODEC_DMA_TX_3, device120.splitter1'')
+
+dnl External DisplayPort PCM. Keep its route separate from the tablet speakers.
+STREAM_SG_PCM_ADD(audioreach/subgraph-stream-vol-playback.m4, FRONTEND_DAI_MULTIMEDIA5,
+    `S16_LE', 44100, 48000, 2, 2,
+    0x00004004, 0x00004004, 0x00006040, `110000')
+
+DEVICE_SG_ADD(audioreach/subgraph-device-display-port-playback.m4, `DISPLAY_PORT_RX_0', DISPLAY_PORT_RX_0,
+    `S16_LE', 44100, 48000, 2, 2,
+    0, 0, 0, DATA_FORMAT_FIXED_POINT,
+    0x00004011, 0x00004011, 0x000060A0, `DISPLAY_PORT_RX_0')
+
+STREAM_DEVICE_PLAYBACK_MIXER(DISPLAY_PORT_RX_0, ``DISPLAY_PORT_RX_0'', ``MultiMedia5'')
+STREAM_DEVICE_PLAYBACK_ROUTE(DISPLAY_PORT_RX_0, ``DISPLAY_PORT_RX_0 Audio Mixer'', ``MultiMedia5, stream4.logger1'')
