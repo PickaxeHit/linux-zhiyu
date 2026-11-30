@@ -7642,7 +7642,8 @@
 			phy-names = "ufsphy";
 			#reset-cells = <0x01>;
 			qcom,ice = <0x126>;
-			qcom,icc-sleep-floor-kbps = <819200>;
+			/* Keep a small memory vote over suspend; the CPU path needs none. */
+			qcom,icc-sleep-floor-kbps = <1200 0>;
 			status = "okay";
 			vcc-supply = <0x127>;
 			vcc-max-microamp = <0x13d620>;
