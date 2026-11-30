@@ -30,7 +30,8 @@ fi
 sensh="$build/sensh-source"
 rm -rf "$sensh"
 mkdir -p "$sensh"
-cp -R --no-preserve=mode "$(python3 scripts/deps.py path sensh)/." "$sensh/"
+cp -R --preserve=mode "$(python3 scripts/deps.py path sensh)/." "$sensh/"
+chmod u+w "$sensh" "$sensh/sensh.c"
 patch -d "$sensh" -p1 --batch --forward < sensors/sensh-non-wakeup.patch
 if [[ $DISTRO == void ]]; then
     qrtr_usr="$stage/zhiyu-qrtr/usr"
