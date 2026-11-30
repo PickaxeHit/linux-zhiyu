@@ -5398,6 +5398,7 @@
 
 						endpoint {
 							data-lanes = <0x00 0x01 0x02 0x03>;
+							link-frequencies = /bits/ 64 <8100000000>;
 							remote-endpoint = <0xc2>;
 							phandle = <0xa1>;
 						};
