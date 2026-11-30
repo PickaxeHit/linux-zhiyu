@@ -3611,6 +3611,34 @@
 				status = "disabled";
 			};
 
+			/* QUPv3 wrap 1 SE2, used by the magnetic keyboard. */
+			serial@a88000 {
+				compatible = "qcom,geni-uart";
+				reg = <0x00 0xa88000 0x00 0x4000>;
+				interrupts = <GIC_SPI 355 IRQ_TYPE_LEVEL_HIGH>;
+				clocks = <0x29 GCC_QUPV3_WRAP1_S2_CLK>;
+				clock-names = "se";
+				interconnects = <0x2a MASTER_QUP_CORE_1 QCOM_ICC_TAG_ALWAYS
+						 0x2a SLAVE_QUP_CORE_1 QCOM_ICC_TAG_ALWAYS>,
+						<0x2b MASTER_APPSS_PROC QCOM_ICC_TAG_ALWAYS
+						 0x2c SLAVE_QUP_1 QCOM_ICC_TAG_ALWAYS>;
+				interconnect-names = "qup-core", "qup-config";
+				pinctrl-0 = <&pogo_uart_pins &pogo_tx_en_pins>;
+				pinctrl-names = "default";
+				tx-en-gpios = <&tlmm 29 GPIO_ACTIVE_HIGH>;
+				qcom,tx-en-delay-us = <450>;
+
+				keyboard {
+					compatible = "lenovo,tb378fc-pogo-keyboard";
+					power-en-gpios = <&tlmm 81 GPIO_ACTIVE_HIGH>;
+					plug-gpios = <&tlmm 31 GPIO_ACTIVE_LOW>;
+					uart-wake-gpios = <&tlmm 87 GPIO_ACTIVE_LOW>;
+					panel = <&panel>;
+					pinctrl-0 = <&pogo_control_pins>;
+					pinctrl-names = "default";
+				};
+			};
+
 			i2c@a8c000 {
 				compatible = "qcom,geni-i2c";
 				reg = <0x00 0xa8c000 0x00 0x4000>;
@@ -5701,6 +5729,36 @@
 			wakeup-parent = <0x82>;
 			gpio-reserved-ranges = <0x24 0x04 0x4a 0x01>;
 			phandle = <0x66>;
+
+			pogo_uart_pins: pogo-uart-state {
+				pins = "gpio42", "gpio43";
+				function = "qup1_se2";
+				drive-strength = <2>;
+				bias-pull-up;
+			};
+
+			pogo_tx_en_pins: pogo-tx-en-state {
+				pins = "gpio29";
+				function = "gpio";
+				drive-strength = <2>;
+				bias-disable;
+			};
+
+			pogo_control_pins: pogo-control-state {
+				power-wake-pins {
+					pins = "gpio81", "gpio87";
+					function = "gpio";
+					drive-strength = <2>;
+					bias-disable;
+				};
+
+				detect-pins {
+					pins = "gpio31";
+					function = "gpio";
+					drive-strength = <2>;
+					bias-pull-up;
+				};
+			};
 
 			main_tdm_active_state: main-tdm-active-state {
 				sck-pins {
