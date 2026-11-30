@@ -1,0 +1,95 @@
+{
+  "debian": {
+    "system": [
+      "hexagonrpcd",
+      "qbootctl",
+      "libqrtr1",
+      "qrtr-tools",
+      "qcom-va-driver"
+    ],
+    "locked": [
+      "sensh"
+    ],
+    "build_only": [
+      "qmic"
+    ],
+    "published": {
+      "libcamera-zhiyu": 2,
+      "zhiyu-sensord": 1,
+      "sensh": 1
+    }
+  },
+  "arch": {
+    "aur": [
+      "qrtr",
+      "qbootctl",
+      "hexagonrpcd"
+    ],
+    "aur_build_only": [
+      "qmic",
+      "qrtr"
+    ],
+    "locked": [
+      "sensh",
+      "qcom-va-driver"
+    ],
+    "published": {
+      "libcamera-zhiyu": 1,
+      "zhiyu-sensord": 1,
+      "sensh": 1,
+      "qcom-va-driver": 1
+    }
+  },
+  "fedora": {
+    "system": [
+      "qbootctl",
+      "qmic",
+      "qrtr"
+    ],
+    "locked": [
+      "sensh",
+      "hexagonrpc",
+      "qcom-va-driver"
+    ],
+    "published": {
+      "libcamera-zhiyu": 2,
+      "zhiyu-sensord": 1,
+      "sensh": 1,
+      "hexagonrpc": 1,
+      "qcom-va-driver": 1
+    }
+  },
+  "void": {
+    "locked": [
+      "qrtr",
+      "sensh",
+      "hexagonrpc",
+      "qcom-va-driver",
+      "qbootctl"
+    ],
+    "build_only": [
+      "qmic"
+    ],
+    "published": {
+      "libcamera-zhiyu": 1,
+      "zhiyu-sensord": 1,
+      "sensh": 1,
+      "hexagonrpc": 1,
+      "zhiyu-qrtr": 1,
+      "qcom-va-driver": 1,
+      "qbootctl": 1
+    }
+  },
+  "nix": {
+    "system": [
+      "hexagonrpc",
+      "qbootctl",
+      "qmic",
+      "qrtr"
+    ],
+    "locked": [
+      "sensh",
+      "qcom-va-driver"
+    ]
+  }
+}

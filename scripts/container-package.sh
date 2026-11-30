@@ -8,6 +8,7 @@ mkdir -p "$PACKAGE_OUT"
 case $DISTRO in
     debian) dpkg-query -W -f='${Package}\t${Version}\n' ;;
     arch) pacman -Q ;;
+    void) xbps-query -l | awk '$1 == "ii" {print $2}' ;;
     fedora) rpm -qa --qf '%{NAME}\t%{VERSION}-%{RELEASE}.%{ARCH}\n' ;;
 esac | LC_ALL=C sort > "$PACKAGE_OUT/installed-packages.txt"
 # Compare the actual installed environment before compilation. A lock detects
@@ -17,7 +18,10 @@ if [[ $BUILD_KERNEL == true ]]; then
     scripts/smoke-test-headers.sh
     scripts/package-staged-kernel.sh
 fi
-if [[ $BUILD_USERSPACE == true ]]; then scripts/package-userspace.sh; fi
+if [[ $BUILD_USERSPACE == true ]]; then
+    scripts/package-userspace.sh
+    if [[ $DISTRO == arch ]]; then cp /tmp/zhiyu-aur-sources.tsv "$PACKAGE_OUT/aur-sources.tsv"; fi
+fi
 if [[ $DISTRO == fedora ]]; then
     mv "$PACKAGE_OUT"/aarch64/*.rpm "$PACKAGE_OUT/"
     rmdir "$PACKAGE_OUT/aarch64"

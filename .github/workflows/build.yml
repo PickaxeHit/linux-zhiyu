@@ -24,11 +24,11 @@ on:
   workflow_dispatch:
     inputs:
       kernel:
-        description: Build the kernel and signed boot images for Debian, Arch Linux ARM and Fedora
+        description: Build the kernel and signed boot images for Debian, Arch Linux Port, Fedora and Void
         type: boolean
         default: true
       packages:
-        description: Build userspace packages for Debian, Arch Linux ARM and Fedora
+        description: Build userspace packages for Debian, Arch Linux Port, Fedora and Void
         type: boolean
         default: true
       nix:
@@ -94,7 +94,7 @@ jobs:
       - name: Set build revision (shared across all jobs)
         id: revision
         run: |
-          value="$(TZ=Asia/Shanghai date +%Y%m%d).$((GITHUB_RUN_ID * 1000 + GITHUB_RUN_ATTEMPT))"
+          value="$(date -u +%Y%m%d.%H%M%S)"
           echo "value=$value" >> "$GITHUB_OUTPUT"
           echo "PKG_REVISION=$value" >> "$GITHUB_ENV"
       - name: Resolve dependency lock once
@@ -108,6 +108,7 @@ jobs:
         run: |
           python3 scripts/test-build-tools.py
           python3 scripts/test-ci-tools.py
+          python3 scripts/void/test-elf-deps.py
       - name: Identify toolchain
         if: (github.event_name == 'push' || inputs.kernel)
         id: toolchain
@@ -171,7 +172,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        distro: [debian, arch, fedora]
+        distro: [debian, arch, fedora, void]
     env:
       CONTAINER_ENGINE: docker
       BUILD_KERNEL: ${{ (github.event_name == 'push' || inputs.kernel) }}
@@ -202,7 +203,14 @@ jobs:
       - name: Restore common package stage
         if: (github.event_name == 'push' || inputs.kernel)
         run: scripts/ci-restore-common.sh stage
+      - name: Install Arch Port bootstrap tools
+        if: matrix.distro == 'arch'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarchive-tools zstd gnupg
       - name: Build selected distro packages
+        env:
+          ARCH_PORT_KEY_FINGERPRINT: ${{ vars.ARCH_PORT_KEY_FINGERPRINT }}
         run: scripts/run-package-container.sh "$DISTRO"
       - name: Collect package files and provenance
         run: |
@@ -210,6 +218,8 @@ jobs:
           if [[ "$DISTRO" == fedora ]]; then
             mkdir -p out/ci-result/rpms
             cp -a out/rpms/aarch64 out/ci-result/rpms/
+          elif [[ "$DISTRO" == void ]]; then
+            cp -a out/xbps out/ci-result/
           else
             cp -a out/pkgs out/ci-result/
           fi
@@ -223,8 +233,9 @@ jobs:
           overwrite: true
           retention-days: 7
 
-  # Keep job ID/name 'build' for existing publish.yml manual retry checks.
+  # Keep the job ID for existing dependency references; this is the matrix fan-in.
   build:
+    name: Collect and verify artifacts
     needs: [common, packages]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 90
@@ -263,6 +274,10 @@ jobs:
         with:
           name: zhiyu-matrix-fedora
           path: out/ci-results/fedora
+      - uses: actions/download-artifact@v4
+        with:
+          name: zhiyu-matrix-void
+          path: out/ci-results/void
       - name: Validate and merge all matrix packages
         run: |
           flags=()
@@ -270,6 +285,53 @@ jobs:
           if [[ "$BUILD_USERSPACE" == true ]]; then flags+=(--userspace); fi
           python3 scripts/ci-artifacts.py "${flags[@]}"
           python3 scripts/build-manifest.py --base out/ci-common/manifest.json
+      - name: Attach build manifest to Void packages
+        run: cp out/manifest.json out/xbps/manifest.json
+      - name: Index packages and test installation in an independent Void container
+        if: env.BUILD_KERNEL == 'true' && env.BUILD_USERSPACE == 'true'
+        run: |
+          # Use the exact registry digest recorded by the Void matrix job.
+          image=$(python3 -c 'import json; m=json.load(open("out/manifest.json")); e=m["package_environments"]["void/userspace"]; print(next(d for d in e["repo_digests"] if "@sha256:" in d))')
+          docker pull --platform linux/arm64 "$image"
+          docker run --rm --platform linux/arm64 --user 0:0 \
+            -v "$PWD/out/xbps:/repo" --entrypoint /bin/sh "$image" -ec '
+              xbps-rindex -a /repo/*.xbps
+              xbps-install -Suy xbps
+              xbps-install -Suy
+              xbps-install -y libcamera
+              xbps-install -y --repository=/repo linux-zhiyu-modules linux-zhiyu-headers linux-zhiyu-firmware linux-zhiyu-images libcamera-zhiyu zhiyu-sensord qcom-va-driver qbootctl
+              # OCI images may supply /proc/mounts rather than the symlink
+              # recorded by Void base-files. Normalize only that known case.
+              if [ "$(readlink /etc/mtab)" = /proc/mounts ]; then
+                ln -sfn /proc/self/mounts /etc/mtab
+              fi
+              echo "Checking installed package database"
+              xbps-pkgdb -a
+              echo "Checking runit services and runtime linkage"
+              set -x
+              for service in hexagonrpcd-adsp-rootpd hexagonrpcd-adsp-sensorspd zhiyu-sensord; do test -x "/etc/sv/$service/run"; done
+              test -x /usr/bin/sensh
+              test -x /usr/bin/qbootctl
+              for driver in v4l2 msm qcom; do test -f "/usr/lib/dri/${driver}_drv_video.so"; done
+              loader=/usr/lib/ld-linux-aarch64.so.1
+              test -x "$loader"
+              for binary in /usr/bin/qbootctl /usr/bin/zhiyu-sensord /usr/bin/sensh /usr/bin/hexagonrpcd /usr/lib/dri/v4l2_drv_video.so /usr/lib/libcamera.so.*; do
+                test -f "$binary"
+                deps=$("$loader" --list "$binary")
+                echo "$deps"
+                if printf "%s\n" "$deps" | grep -q "not found"; then exit 1; fi
+              done
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zhiyu-void-aarch64
+          path: |
+            out/xbps/*.xbps
+            out/xbps/manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
       - name: Archive signed images
         if: (github.event_name == 'push' || inputs.kernel)
         run: scripts/archive-images.sh --prepared
@@ -402,3 +464,4 @@ jobs:
     secrets:
       NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
       PACKAGE_PUBLISH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
+      VOID_REPO_SIGNING_KEY: ${{ secrets.VOID_REPO_SIGNING_KEY }}

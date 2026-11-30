@@ -33,7 +33,8 @@
     "type": "git",
     "url": "https://github.com/linux-msm/hexagonrpc.git",
     "tag": "v0.5.0",
-    "rev": "435ed1cd68e20f8a9fe4871233ed1f8ce7ccf9e8"
+    "rev": "435ed1cd68e20f8a9fe4871233ed1f8ce7ccf9e8",
+    "nix": false
   },
   "sensh": {
     "type": "git",
@@ -84,5 +85,23 @@
     "url": "https://github.com/radxa-pkg/qcom-va-driver.git",
     "tag": "v1.1.1",
     "rev": "35eff37ffcf79643eb29583f1960c5f636e287df"
+  },
+  "qmic": {
+    "type": "git",
+    "url": "https://github.com/linux-msm/qmic.git",
+    "rev": "4574736afce75aa5eec1e1069a19563410167c9f",
+    "nix": false
+  },
+  "qrtr": {
+    "type": "git",
+    "url": "https://github.com/linux-msm/qrtr.git",
+    "rev": "29e36ae164389580a0f8ea7a7fdb728140ae978d",
+    "nix": false
+  },
+  "qbootctl": {
+    "type": "git",
+    "url": "https://github.com/linux-msm/qbootctl.git",
+    "rev": "39a6e6daaf029fb0a083777679a15ea2c18f72de",
+    "nix": false
   }
 }

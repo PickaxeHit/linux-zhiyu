@@ -14,6 +14,8 @@ on:
         required: false
       PACKAGE_PUBLISH_TOKEN:
         required: false
+      VOID_REPO_SIGNING_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       build_run:
@@ -32,25 +34,21 @@ concurrency:
 
 env:
   PACKAGE_REPOSITORY: PickaxeHit/linux-zhiyu-pkgs
+  RELEASE_TARGET: ${{ github.event.repository.default_branch }}
 
 jobs:
-  require_source:
-    name: Check publication inputs
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      !inputs.publish_packages && !inputs.publish_nix_cache &&
-      inputs.build_run == '' && inputs.nix_cache_from_run == ''
-    runs-on: ubuntu-24.04
-    steps:
-      - run: |
-          echo 'Provide a build_run or nix_cache_from_run to republish artifacts.' >&2
-          exit 1
-
   publish:
     name: Publish package repositories and images
-    if: inputs.publish_packages || inputs.build_run != ''
-    runs-on: ubuntu-24.04
+    if: >-
+      inputs.publish_packages || inputs.build_run != '' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.publish_nix_cache && inputs.nix_cache_from_run == '')
+    runs-on: ubuntu-24.04-arm
     steps:
+      - name: Check publication inputs
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish_packages && inputs.build_run == ''
+        run: |
+          echo 'Provide a build_run or nix_cache_from_run to republish artifacts.' >&2
+          exit 1
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -76,11 +74,11 @@ jobs:
             (.path == ".github/workflows/build.yml" or .path == ".github/workflows/images.yml") and
             .status == "completed" and
             .head_repository.full_name == $repo and
-            (.head_branch == "main" or .head_branch == "package-repositories" or .head_branch == "nix-full")
+            .head_branch == "main"
           ' <<< "$build" >/dev/null
           # A publishing failure can be retried using the completed build job.
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs" |
-            jq -e 'any(.jobs[]; .name == "build" and .conclusion == "success")' >/dev/null
+            jq -e 'any(.jobs[]; (.name == "build" or .name == "Collect and verify artifacts") and .conclusion == "success")' >/dev/null
           build_sha=$(jq -r .head_sha <<< "$build")
           printf "build_sha=%s\nsource_run=%s\n" "$build_sha" "$run_id" >> "$GITHUB_ENV"
           gh run download "$run_id" --name zhiyu-package-repositories-input --dir out/pkgs
@@ -146,7 +144,7 @@ jobs:
             gh release upload "$tag" "$checksums" --clobber
             gh release edit "$tag" --prerelease=false --latest --notes-file image-release-notes.md
           else
-            gh release create "$tag" "${images[@]}" "$checksums" \
+            gh release create "$tag" "${images[@]}" "$checksums" --target "$RELEASE_TARGET" \
               --latest \
               --title "Zhiyu signed boot images" --notes-file image-release-notes.md
           fi
@@ -156,7 +154,8 @@ jobs:
           GH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
         run: |
           set -euo pipefail
-          : "${GH_TOKEN:?Set PACKAGE_PUBLISH_TOKEN with write access to the package repository}"
+          : "${GH_TOKEN:?Configure PACKAGE_PUBLISH_TOKEN for cross-repository publication}"
+          package_target=$(gh api "repos/$PACKAGE_REPOSITORY" --jq .default_branch)
           scripts/mkrepos.sh debian out/pkgs out/repositories
           scripts/mkrepos.sh archlinuxarm out/pkgs out/repositories
           for distro in debian archlinuxarm; do
@@ -167,24 +166,28 @@ jobs:
                 package_suffix=.deb
                 packages=("$dir"/*.deb)
                 indexes=("$dir/Packages" "$dir/Packages.gz" "$dir/Release")
-                # Debian carries both libcamera ABIs.
                 expected=7
+                policy_distro=debian
                 ;;
               archlinuxarm)
                 tag=repo-pacman
                 package_suffix=.pkg.tar.zst
                 packages=("$dir"/*.pkg.tar.zst)
                 indexes=("$dir/zhiyu.files" "$dir/zhiyu.db")
-                # Arch only carries the 0.7 ABI.
                 expected=6
+                policy_distro=arch
                 ;;
             esac
-            test "${#packages[@]}" -eq "$expected"
+            if git show "$build_sha:deps/package-sources.json" > "$RUNNER_TEMP/package-sources.json" 2>/dev/null; then
+              python3 scripts/package_set.py "$policy_distro" "$dir" --kernel --userspace --policy "$RUNNER_TEMP/package-sources.json"
+            else
+              test "${#packages[@]}" -eq "$expected"
+            fi
             # Rolling repository tags are created on the default branch, not on
             # an older build SHA (GITHUB_TOKEN cannot always create such refs).
             case "$distro" in
               debian) label=Debian ;;
-              archlinuxarm) label='Arch Linux ARM' ;;
+              archlinuxarm) label='Arch Linux Port' ;;
             esac
             notes="Lenovo TB378FC package repository for $label. Build commit: $build_sha. Use this Release download URL as the repository base."
             if gh release view "$tag" --repo "$PACKAGE_REPOSITORY" >/dev/null 2>&1; then
@@ -205,7 +208,7 @@ jobs:
               done <<< "$previous"
               gh release edit "$tag" --repo "$PACKAGE_REPOSITORY" --prerelease=false --latest=false --title "Zhiyu $label package repository" --notes "$notes"
             else
-              gh release create "$tag" --repo "$PACKAGE_REPOSITORY" "${packages[@]}" "${indexes[@]}" \
+              gh release create "$tag" --repo "$PACKAGE_REPOSITORY" --target "$package_target" "${packages[@]}" "${indexes[@]}" \
                 --latest=false \
                 --title "Zhiyu $label package repository" \
                 --notes "$notes"
@@ -221,6 +224,140 @@ jobs:
           sudo apt-get install -y createrepo-c
           scripts/publish-fedora-rpms.sh out/fedora-rpms "$build_sha"
 
+      - name: Download verified Void packages
+        id: void_source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$source_run/artifacts?name=zhiyu-void-aarch64" --jq '[.artifacts[] | select(.expired == false)] | length')
+          if [[ "$count" == 0 ]]; then
+            echo '::notice::No verified Void artifact in this build (legacy run).'
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          test "$count" = 1
+          gh run download "$source_run" --repo "$GITHUB_REPOSITORY" --name zhiyu-void-aarch64 --dir repo
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("repo")
+          manifest = json.loads((root / "manifest.json").read_text())
+          expected = {Path(k).name: v for k, v in manifest["artifacts"].items() if k.startswith("xbps/") and k.endswith(".xbps")}
+          actual = {p.name: p for p in root.glob("*.xbps")}
+          assert actual.keys() == expected.keys(), "Void package set mismatch"
+          policy = manifest.get("package_sources")
+          if policy:
+              import sys
+              sys.path.insert(0, "scripts")
+              from package_set import validate
+              policy_path = Path(os.environ["RUNNER_TEMP"]) / "void-package-sources.json"
+              policy_path.write_text(json.dumps(policy))
+              validate("void", list(actual.values()), True, True, policy=policy_path)
+          else:
+              assert len(actual) == 11, "Legacy Void package set mismatch"
+          for name, path in actual.items():
+              with path.open("rb") as stream:
+                  assert hashlib.file_digest(stream, "sha256").hexdigest() == expected[name]["sha256"], name
+              assert path.stat().st_size == expected[name]["size"], name
+          PY
+          echo 'available=true' >> "$GITHUB_OUTPUT"
+      - name: Sign repository
+        if: steps.void_source.outputs.available == 'true'
+        env:
+          VOID_REPO_SIGNING_KEY: ${{ secrets.VOID_REPO_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/void-key.pem"
+          trap 'rm -f "$key"' EXIT
+          : "${VOID_REPO_SIGNING_KEY:?Configure VOID_REPO_SIGNING_KEY in repository secrets}"
+          printf '%s\n' "$VOID_REPO_SIGNING_KEY" > "$key"
+          openssl pkey -in "$key" -pubout -out repo/repo-public.pem
+          docker run --rm --platform linux/arm64 --user 0:0 \
+            -v "$PWD/repo:/repo" -v "$key:/key.pem:ro" \
+            --entrypoint /bin/sh ghcr.io/void-linux/void-glibc-full:latest -ec '
+              xbps-rindex -a /repo/*.xbps
+              xbps-rindex --privkey /key.pem --sign --signedby "Zhiyu Void BSP" /repo
+              xbps-rindex --privkey /key.pem --sign-pkg /repo/*.xbps
+            '
+          sudo chown -R "$(id -u):$(id -g)" repo
+          (cd repo && sha256sum -- *.xbps *.sig2 aarch64-repodata manifest.json repo-public.pem > SHA256SUMS)
+      - name: Preserve signed repository
+        if: steps.void_source.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhiyu-void-aarch64-signed
+          path: repo/
+          if-no-files-found: error
+          compression-level: 0
+      - name: Publish fixed XBPS repository
+        if: steps.void_source.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${GH_TOKEN:?Configure PACKAGE_PUBLISH_TOKEN for cross-repository publication}"
+          package_target=$(gh api "repos/$PACKAGE_REPOSITORY" --jq .default_branch)
+          tag=repo-xbps
+          source_sha=$(python3 -c 'import json; print(json.load(open("repo/manifest.json"))["source"]["main"])')
+          [[ "$source_sha" =~ ^[0-9a-f]{40}$ ]]
+          notes="Signed XBPS repository. Build source: $source_sha. Validation: $GITHUB_SHA. The fixed tag is a publication channel, not the build source; see manifest.json. Verify the key before trusting it. Services and boot image updates are opt-in."
+          if gh release view "$tag" --repo "$PACKAGE_REPOSITORY" > /dev/null 2>&1; then
+            gh release download "$tag" --repo "$PACKAGE_REPOSITORY" --pattern repo-public.pem --dir "$RUNNER_TEMP"
+            cmp -s "$RUNNER_TEMP/repo-public.pem" repo/repo-public.pem || { echo '::error::Repository signing key mismatch'; exit 1; }
+            # Never overwrite a package filename with different bytes.
+            # Prune superseded packages only after publishing the new index.
+            release_id=$(gh api "repos/$PACKAGE_REPOSITORY/releases/tags/$tag" --jq .id)
+            gh api --paginate --slurp "repos/$PACKAGE_REPOSITORY/releases/$release_id/assets?per_page=100" | jq '{assets: add}' > "$RUNNER_TEMP/void-release.json"
+            python3 - "$RUNNER_TEMP/void-release.json" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          release = json.load(open(sys.argv[1]))
+          assets = {a["name"]: a for a in release["assets"]}
+          for p in Path("repo").glob("*.xbps"):
+              if p.name in assets:
+                  with p.open("rb") as stream:
+                      digest = "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+                  assert assets[p.name].get("digest") == digest, f"Refusing to replace different package bytes: {p.name}"
+          PY
+            for package in repo/*.xbps; do
+              name=$(basename "$package")
+              if ! jq -e --arg name "$name" '.assets[] | select(.name == $name)' "$RUNNER_TEMP/void-release.json" > /dev/null; then
+                gh release upload "$tag" "$package" --repo "$PACKAGE_REPOSITORY"
+              fi
+              sig="$package.sig2"
+              sig_name=$(basename "$sig")
+              if ! jq -e --arg name "$sig_name" '.assets[] | select(.name == $name)' "$RUNNER_TEMP/void-release.json" > /dev/null; then
+                gh release upload "$tag" "$sig" --repo "$PACKAGE_REPOSITORY"
+              else
+                actual="sha256:$(sha256sum "$sig" | cut -d' ' -f1)"
+                expected=$(jq -r --arg name "$sig_name" '.assets[] | select(.name == $name) | .digest' "$RUNNER_TEMP/void-release.json")
+                [[ "$actual" == "$expected" ]] || { echo "Signature mismatch for $name"; exit 1; }
+              fi
+            done
+            gh release upload "$tag" repo/manifest.json repo/repo-public.pem repo/SHA256SUMS --clobber --repo "$PACKAGE_REPOSITORY"
+            # Publish the signed index only after all referenced files exist.
+            gh release upload "$tag" repo/aarch64-repodata --clobber --repo "$PACKAGE_REPOSITORY"
+            # As for APT/Pacman/RPM, keep only the current package set.
+            # Delete old detached signatures together with their packages.
+            while IFS= read -r asset; do
+              case "$asset" in
+                *.xbps|*.xbps.sig2)
+                  if [[ ! -f "repo/$asset" ]]; then
+                    gh release delete-asset "$tag" --repo "$PACKAGE_REPOSITORY" "$asset" --yes
+                  fi
+                  ;;
+              esac
+            done < <(jq -r '.assets[].name' "$RUNNER_TEMP/void-release.json")
+            gh release edit "$tag" --repo "$PACKAGE_REPOSITORY" --notes "$notes" --title "Zhiyu Void aarch64 BSP repository" --prerelease=false --latest=false
+          else
+            gh release create "$tag" --repo "$PACKAGE_REPOSITORY" --target "$package_target" \
+              --prerelease=false --latest=false --title "Zhiyu Void aarch64 BSP repository" \
+              --notes "$notes" repo/*
+          fi
+          echo "Repository: https://github.com/$PACKAGE_REPOSITORY/releases/download/$tag/" >> "$GITHUB_STEP_SUMMARY"
+
   nix_publish:
     name: Publish Nix binary cache
     if: inputs.publish_nix_cache || inputs.nix_cache_from_run != ''
@@ -230,7 +367,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       actions: read
-      contents: read
+      contents: write
     steps:
       - name: Require the default branch
         env:
@@ -262,10 +399,8 @@ jobs:
         id: signing
         env:
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
-          PACKAGE_PUBLISH_TOKEN: ${{ secrets.PACKAGE_PUBLISH_TOKEN }}
         run: |
           if [[ -n "$NIX_CACHE_SIGNING_KEY" ]]; then
-            : "${PACKAGE_PUBLISH_TOKEN:?Set PACKAGE_PUBLISH_TOKEN with write access to the package repository}"
             echo 'enabled=true' >> "$GITHUB_OUTPUT"
           else
             echo '::notice::Cache publication skipped. NIX_CACHE_SIGNING_KEY is unset.'

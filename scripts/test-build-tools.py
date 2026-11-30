@@ -14,6 +14,19 @@ def run(*args, cwd=None, env=None, check=True):
     return subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, check=check)
 
 class BuildTools(unittest.TestCase):
+    def test_xbps_version(self):
+        def version(upstream, revision, check=True):
+            return run('bash', '-c', 'source scripts/void/version.sh; xbps_version "$1"', '_', upstream,
+                       cwd=ROOT, env=dict(os.environ, PKG_REVISION=revision),
+                       check=check)
+        self.assertEqual(version('0.8.0', '20261130.033520').stdout.strip(),
+                         '0.8.0.20261130.033520_1')
+        self.assertEqual(version('7.3.1-zhiyu+', '20261130.000000').stdout.strip(),
+                         '7.3.1.zhiyup.20261130.000000_1')
+        self.assertEqual(version('1.2', '1').stdout.strip(), '1.2_1')
+        self.assertNotEqual(version('1.2', '2147483648', check=False).returncode, 0)
+        self.assertNotEqual(version('1.2', '20261130.46343527893001', check=False).returncode, 0)
+
     def test_dependency_lock_fetch_and_cache(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -75,7 +88,7 @@ class BuildTools(unittest.TestCase):
             base=Path(tmp)
             for name in ('scripts','containers','bin','out/pkgs','deps'):
                 (base/name).mkdir(parents=True)
-            for name in ('scripts/run-package-container.sh','containers/images.json'):
+            for name in ('scripts/run-package-container.sh','scripts/package_set.py','containers/images.json','deps/package-sources.json'):
                 shutil.copy2(ROOT/name,base/name)
             (base/'deps/deps.json').write_text('{}')
             mock=base/'bin/mock-engine'
@@ -97,21 +110,22 @@ elif args[0]=='run':
     d=os.environ['DISTRO']; suffix={'debian':'.deb','arch':'.pkg.tar.zst','fedora':'.rpm'}[d]
     result=Path('out/build/packages')/d/'result'; result.mkdir(parents=True,exist_ok=True)
     for f in result.iterdir(): f.unlink()
+    policy=json.load(open('deps/package-sources.json'))
+    sep='_' if d=='debian' else '-'
     names=[]
-    if os.environ['BUILD_KERNEL']=='true': names += ['linux-zhiyu-'+p+'-1' for p in ('modules','headers','firmware','images')]
+    if os.environ['BUILD_KERNEL']=='true': names += ['linux-zhiyu-'+p+sep+'1' for p in ('modules','headers','firmware','images')]
     if os.environ['BUILD_USERSPACE']=='true':
-        names += ['libcamera-zhiyu-0.7','zhiyu-sensord-1']
-        if d!='arch': names+=['libcamera-zhiyu-0.8']
-        if d=='fedora': names+=['sensh-1','hexagonrpc-1']
+        names += [name+sep+str(i) for name,count in policy[d]['published'].items() for i in range(count)]
     for name in names: (result/(name+suffix)).write_text('mock')
     (result/'installed-packages.txt').write_text('mock\n')
 else: sys.exit(99)
 ''')
             mock.chmod(0o755)
             for engine in ('podman','docker'): (base/'bin'/engine).symlink_to(mock.name)
-            env=dict(os.environ,PATH=str(base/'bin')+':'+os.environ['PATH'],BUILD_KERNEL='false',BUILD_USERSPACE='true',CONTAINER_PULL='always',PKG_REVISION='123')
+            env=dict(os.environ,PATH=str(base/'bin')+':'+os.environ['PATH'],BUILD_KERNEL='false',BUILD_USERSPACE='true',CONTAINER_PULL='always',PKG_REVISION='123',ARCH_IMAGE='repo/mock:arch')
             (base/'out/pkgs/linux-zhiyu-images-older.deb').write_text('keep')
             (base/'out/pkgs/libcamera-zhiyu-stale.deb').write_text('remove')
+            (base/'out/pkgs/qrtr-1.2-1-aarch64.pkg.tar.zst').write_text('retired AUR package')
             for distro,engine in [('debian','docker'),('arch','podman'),('fedora','docker')]:
                 run('bash','scripts/run-package-container.sh',distro,cwd=base,env=dict(env,CONTAINER_ENGINE=engine))
                 metadata=json.loads((base/'out/package-environments'/distro/'userspace.json').read_text())
@@ -119,9 +133,10 @@ else: sys.exit(99)
                 self.assertEqual(metadata['image_id'],'sha256:mock')
             self.assertEqual(len(list((base/'out/pkgs').glob('libcamera-zhiyu*.deb'))),2)
             self.assertEqual(len(list((base/'out/pkgs').glob('libcamera-zhiyu*.pkg.tar.zst'))),1)
-            self.assertEqual(len(list((base/'out/rpms/aarch64').glob('*.rpm'))),5)
+            self.assertEqual(len(list((base/'out/rpms/aarch64').glob('*.rpm'))),6)
             self.assertTrue((base/'out/pkgs/linux-zhiyu-images-older.deb').exists())
             self.assertFalse((base/'out/pkgs/libcamera-zhiyu-stale.deb').exists())
+            self.assertFalse((base/'out/pkgs/qrtr-1.2-1-aarch64.pkg.tar.zst').exists())
             # Failed/wrong-architecture containers must not replace prior packages.
             before=sorted((base/'out/pkgs').iterdir())
             for extra in ({'MOCK_ARCH':'amd64'}, {'MOCK_FAIL':'1'}):

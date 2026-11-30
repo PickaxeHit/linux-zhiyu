@@ -20,12 +20,12 @@
 | 传感器 | ⚠️ | 用户态实现，未接入IIO子系统。sensord向D-Bus提供环境光和屏幕方向、旋转声道 |
 | 手写笔 | ⚠️ | 手写笔可实现基础功能（定位、压感、倾斜、电量）（适配AP501U），二代笔未测试。仅60/120Hz刷新率下可使用 |
 | 手电筒 | ⚠️ | 可手动写sysfs打开，未测试用户层软件 |
-| 磁吸键盘 | ❌ | 未适配，无法测试 |
+| 磁吸键盘 | ⚠️ | 驱动已集成，待实物测试 |
 | 杜比音效 | ❌ | 无法适配 |
 ### 食用方法
-以下镜像和安装步骤适用于 Debian、Arch Linux ARM 和 Fedora。软件包和 Nix 二进制缓存
+以下镜像和安装步骤适用于 Debian、Arch Linux Port（AArch64）、Fedora 和 Void。软件包和 Nix 二进制缓存
 在 [linux-zhiyu-pkgs](https://github.com/PickaxeHit/linux-zhiyu-pkgs) 发布。
-NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/PickaxeHit/linux-zhiyu-rootfs-builder-test)
+NixOS 请使用同一次 [Rootfs Builder 构建](https://github.com/PickaxeHit/linux-zhiyu-rootfs-builder)
 中的 rootfs 和四张配套镜像。
 
 1. 请先解锁Bootloader  
@@ -58,6 +58,9 @@ NixOS 请使用同一次 [Rootfs Builder 测试构建](https://github.com/Pickax
 3. linux端具有root权限，具有读写任意分区（以及RPMB区块）的能力，谨防恶意软件与误操作
 4. 系统内安装有`qbootctl`，仅用于标记启动成功。在[PR#7](https://github.com/linux-msm/qbootctl/pull/7)或相关PR合并并同步至发行版前，请勿使用`qbootctl -s`切换槽位
 5. 若使用过程中出现严重问题请及时反馈
+### 软件包来源
+发行版已有的软件包优先使用发行版提供的版本。BSP 自维护软件的源码版本由 `deps/deps.json` 锁定，具体分配见 `deps/package-sources.json`。Arch 软件包在签名的 Arch Port AArch64 bootstrap 容器中构建。AUR 软件包不由 BSP 分发；构建 sensh 时临时从 AUR 构建 qmic、qrtr，记录实际使用的版本及 PKGBUILD commit，sensh 元数据依赖构建时的 QRTR 上游版本。rootfs builder 负责 AUR 运行时包。
+
 ### 参考项目
 https://github.com/yzddmr6/xiaomipad-8pro-mainline
 

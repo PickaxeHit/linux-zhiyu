@@ -44,18 +44,15 @@ class Tests(unittest.TestCase):
                 p=Path(t); results=p/'results'; out=p/'out'
                 for d,(folder,suffix,count) in ci.DISTROS.items():
                     dst=results/d/folder; dst.mkdir(parents=True)
-                    names=['linux-zhiyu-'+n for n in ('modules','headers','firmware','images')] if k else []
-                    if u:
-                        names+=['libcamera-zhiyu-0.7','zhiyu-sensord']
-                        if d!='arch': names+=['libcamera-zhiyu-0.8']
-                        if d=='fedora': names+=['sensh-1','hexagonrpc-1']
+                    sep = '_' if d == 'debian' else '-'
+                    names = [name+sep+str(i) for name,count in ci.expected(d,k,u).items() for i in range(count)]
                     for n in names: (dst/(n+suffix)).write_text('test')
                     env=results/d/'package-environments'/d; env.mkdir(parents=True)
                     for family,enabled in [('kernel',k),('userspace',u)]:
                         if enabled:
                             (env/(family+'.json')).write_text(json.dumps({'package_revision':'1','deps_sha256':'abc', 'stage_id':'stage 1','header_smoke_test':'passed'}))
                 ci.collect(results,out,k,u,'1','abc','stage 1')
-                self.assertEqual(len(list((out/'pkgs').iterdir()))+len(list((out/'rpms/aarch64').iterdir())),12*int(k)+10*int(u))
+                self.assertEqual(sum(len(list((out/f).iterdir())) for f in ('pkgs','rpms/aarch64','xbps')),16*int(k)+sum(x[2] for x in ci.DISTROS.values())*int(u))
                 with self.assertRaises(ValueError): ci.collect(results,p/'wrong',k,u,'2','abc','stage 1')
 
     @unittest.skipUnless(shutil.which('zstd'), 'zstd unavailable')
@@ -88,7 +85,7 @@ class Tests(unittest.TestCase):
             record={'image':'repo/'+d+':base','repo_digests':['repo/'+d+'@sha256:'+'a'*64],'installed_packages':['foo 1'],'install_profile':'userspace'}
             for f in ['kernel','userspace']: data['package_environments'][d+'/'+f]=record.copy()
         captured=lock.capture(data)
-        self.assertEqual(captured['rust'],'1.99.1'); self.assertEqual(len(captured['packages']),3)
+        self.assertEqual(captured['rust'],'1.99.1'); self.assertEqual(len(captured['packages']),4)
         with tempfile.TemporaryDirectory() as t:
             p=Path(t); (p/'containers').mkdir(); (p/'containers/build-lock.json').write_text(json.dumps(captured));(p/'actual').write_text('foo 1\n')
             env=dict(os.environ,DISTRO='arch',BUILD_USERSPACE='true',STRICT_LOCK='true')
@@ -121,6 +118,7 @@ class Tests(unittest.TestCase):
                 mocks = {
                     'git': '''#!/bin/sh
 if [ "$1" = show ]; then
+  case "$2" in *:deps/package-sources.json) exit 1;; esac
   printf '%s\n' '{"hexagonrpc":{"rev":"abc","url":"https://github.com/test/hexagonrpc"},"sensh":{"rev":"abc","url":"https://gitlab.com/test/sensh"}}'
 fi
 ''',

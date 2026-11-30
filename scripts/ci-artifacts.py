@@ -8,8 +8,9 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DISTROS = {'debian': ('pkgs', '.deb', 3), 'arch': ('pkgs', '.pkg.tar.zst', 2),
-           'fedora': ('rpms/aarch64', '.rpm', 5)}
+from package_set import FORMATS, expected, validate
+DISTROS = {d: (folder, suffix, sum(expected(d, False, True).values()))
+           for d, (folder, suffix) in FORMATS.items()}
 
 
 def sha(path):
@@ -26,17 +27,7 @@ def collect(results, out, kernel, userspace, revision, deps_hash, stage_id):
     for distro, (folder, suffix, user_count) in DISTROS.items():
         src = results / distro
         packages = sorted((src / folder).glob('*' + suffix))
-        expected = (4 if kernel else 0) + (user_count if userspace else 0)
-        require(len(packages) == expected, f'{distro}: expected {expected} packages, got {len(packages)}')
-        for name in ('modules', 'headers', 'firmware', 'images'):
-            require(sum(p.name.startswith('linux-zhiyu-' + name) for p in packages) == int(kernel),
-                    f'{distro}: unexpected kernel package {name}')
-        if userspace:
-            for name, count in [('libcamera-zhiyu', 1 if distro == 'arch' else 2), ('zhiyu-sensord', 1)]:
-                require(sum(p.name.startswith(name) for p in packages) == count, f'{distro}: {name} count')
-            if distro == 'fedora':
-                for name in ('sensh-', 'hexagonrpc-'):
-                    require(sum(p.name.startswith(name) for p in packages) == 1, f'{distro}: {name} count')
+        validate(distro, packages, kernel, userspace)
         envdir = src / 'package-environments' / distro
         expected_families = {family for family, enabled in [('kernel', kernel), ('userspace', userspace)] if enabled}
         require({p.stem for p in envdir.glob('*.json')} == expected_families, f'{distro}: unexpected provenance files')

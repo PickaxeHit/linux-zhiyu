@@ -14,6 +14,10 @@ upstream_packages=(hexagonrpc)
 if compgen -G "$rpms/sensh-*.aarch64.rpm" >/dev/null; then
     upstream_packages+=(sensh)
 fi
+if compgen -G "$rpms/qcom-va-driver-*.aarch64.rpm" >/dev/null; then upstream_packages+=(qcom-va-driver); fi
+if git show "$sha:deps/package-sources.json" > "$work/package-sources.json" 2>/dev/null; then
+    python3 scripts/package_set.py fedora "$rpms" --kernel --userspace --policy "$work/package-sources.json"
+fi
 names=(linux-zhiyu-modules linux-zhiyu-headers linux-zhiyu-firmware linux-zhiyu-images
        libcamera-zhiyu zhiyu-sensord "${upstream_packages[@]}")
 packages=("$rpms"/*.rpm)

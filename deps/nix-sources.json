@@ -25,13 +25,6 @@
     "rev": "0b8d11b935653e428df458a0469b69590de9619b",
     "url": "https://github.com/PickaxeHit/linux-zhiyu-firmware.git"
   },
-  "hexagonrpc": {
-    "archive": "https://codeload.github.com/linux-msm/hexagonrpc/tar.gz/435ed1cd68e20f8a9fe4871233ed1f8ce7ccf9e8",
-    "fetcher": "unpacked",
-    "hash": "sha256-njhDLpkEuA2PSPe9rpYvlDN4JLgkYCfgZ5oX/NFx2Ho=",
-    "rev": "435ed1cd68e20f8a9fe4871233ed1f8ce7ccf9e8",
-    "url": "https://github.com/linux-msm/hexagonrpc.git"
-  },
   "kernel-source": {
     "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/54931fd94a68ac831d4d3b01f64a144ec8de43c8",
     "fetcher": "unpacked",
