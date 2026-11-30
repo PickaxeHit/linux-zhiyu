@@ -30,6 +30,15 @@ class MirrorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mirror.narinfo(body.replace("Sig:", "Other:").encode())
 
+    def test_gitlab_package_files_can_escape_directory_separators(self):
+        registry = mirror.Registry("42", "unused")
+        packages = [{"id": 1, "name": "repo-rpm", "version": "1"}]
+        files = [{"id": 2, "file_name": "repodata%2Fprimary.xml.zst", "file_sha256": "abc"}]
+        with patch.object(registry, "pages", side_effect=[packages, files]):
+            self.assertEqual(registry.files("repo-rpm"), {"repodata/primary.xml.zst": "abc"})
+        self.assertTrue(registry.url("repo-rpm", "repodata/primary.xml.zst")
+                        .endswith("/repo-rpm/1/repodata/primary.xml.zst"))
+
     def test_failed_payload_verification_leaves_indexes_untouched(self):
         registry = Mock()
         registry.files.return_value = {}

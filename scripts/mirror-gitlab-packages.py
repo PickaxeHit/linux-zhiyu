@@ -2,6 +2,7 @@
 """Mirror published Zhiyu package repositories without rebuilding or signing."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, unquote, urlencode, urlsplit
 
 REPOSITORY = "PickaxeHit/linux-zhiyu-pkgs"
 RELEASES = {
@@ -99,7 +100,7 @@ class Registry:
             if entry["name"] != package or entry["version"] != "1":
                 continue
             for file in self.pages(f"{self.api}/{entry['id']}/package_files"):
-                name = file["file_name"]
+                name = unquote(file["file_name"])
                 if name not in result or result[name]["id"] < file["id"]:
                     result[name] = file
         return {name: file["file_sha256"] for name, file in result.items()}
@@ -170,10 +171,17 @@ def mirror_distro(registry, tag, work):
             continue
         path = work / name
         github_file(asset, path)
-        updates[name] = registry.put(package, name, path, current, mutable=name not in packages and not name.endswith(".sig2"))
+        if tag == "repodata":
+            timestamp = int(datetime.fromisoformat(asset["updated_at"]).timestamp())
+            os.utime(path, (timestamp, timestamp))
+        mutable = name not in packages and not name.endswith(".sig2")
+        updates[name] = registry.put(package, name, path, current, mutable=mutable)
     if tag == "repodata":
-        subprocess.run(("createrepo_c", "--error-exit-val", "--unique-md-filenames", str(work)),
-                       check=True, stdout=subprocess.DEVNULL)
+        revision = max(int((work / name).stat().st_mtime) for name in packages)
+        subprocess.run((
+            "createrepo_c", "--error-exit-val", "--unique-md-filenames",
+            "--set-timestamp-to-revision", "--revision", str(revision), str(work),
+        ), check=True, stdout=subprocess.DEVNULL)
         for path in sorted((work / "repodata").iterdir()):
             name = f"repodata/{path.name}"
             if name not in current_index:
