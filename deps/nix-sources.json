@@ -33,10 +33,10 @@
     "url": "https://github.com/linux-msm/hexagonrpc.git"
   },
   "kernel-source": {
-    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/cd62d654ae071afb6ca0cc0ad714ecc9de1c45c2",
+    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/2b1201dec2798a79fd102e4cf6cf89298f0f78a8",
     "fetcher": "unpacked",
-    "hash": "sha256-+Ygpds9jXVqpQhwOHBkj+Xw1qwFLUhXX+2EmRfJJXoo=",
-    "rev": "cd62d654ae071afb6ca0cc0ad714ecc9de1c45c2",
+    "hash": "sha256-NZPxWngFt212absYKBFNXX2Xf3xpk2HMRhxscjFOZGQ=",
+    "rev": "2b1201dec2798a79fd102e4cf6cf89298f0f78a8",
     "url": "https://github.com/PickaxeHit/linux-kernel-zhiyu.git",
     "version": "7.3.1"
   },
