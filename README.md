@@ -25,6 +25,7 @@
 ### 食用方法
 以下镜像和安装步骤适用于 Debian、Arch Linux Port（AArch64）、Fedora 和 Void。软件包和 Nix 二进制缓存
 在 [linux-zhiyu-pkgs](https://github.com/PickaxeHit/linux-zhiyu-pkgs) 发布。
+也可使用 [GitLab 软件源和 Nix 缓存镜像](https://gitlab.com/PickaxeHit/linux-zhiyu-pkgs)。
 NixOS 请使用同一次 [Rootfs Builder 构建](https://github.com/PickaxeHit/linux-zhiyu-rootfs-builder)
 中的 rootfs 和四张配套镜像。
 

@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Offline tests for the GitLab mirror's integrity and publication ordering."""
+import hashlib
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+spec = importlib.util.spec_from_file_location(
+    "gitlab_mirror", Path(__file__).with_name("mirror-gitlab-packages.py")
+)
+mirror = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mirror)
+
+
+class MirrorTests(unittest.TestCase):
+    def test_narinfo_names_the_compressed_object_and_requires_signature(self):
+        digest = hashlib.sha256(b"").digest()
+        base32 = "0mdqa9w1p6cmli6976v4wi0sw9r4p5prkj7lzfd1877wk11c9c73"
+        self.assertEqual(mirror.nix_base32(digest), base32)
+        url = "https://github.com/PickaxeHit/linux-zhiyu-pkgs/releases/download/nix-cache-1-2/abc.nar.xz"
+        body = f"URL: {url}\nFileHash: sha256:{base32}\nFileSize: 0\nSig: zhiyu-nix-cache:abc\n"
+        fields, name, lines = mirror.narinfo(body.encode())
+        self.assertEqual(fields["URL"], url)
+        self.assertEqual(name, base32 + ".nar.xz")
+        self.assertIn("Sig: zhiyu-nix-cache:abc", lines)
+        with self.assertRaises(ValueError):
+            mirror.narinfo(body.replace("github.com", "example.org").encode())
+        with self.assertRaises(ValueError):
+            mirror.narinfo(body.replace("Sig:", "Other:").encode())
+
+    def test_failed_payload_verification_leaves_indexes_untouched(self):
+        registry = Mock()
+        registry.files.return_value = {}
+        registry.verify.side_effect = ValueError("payload verification failed")
+        package, indexes, _ = mirror.RELEASES["repo-apt"]
+        assets = {name: {"id": i} for i, name in
+                  enumerate(("test_1_arm64.deb", *indexes))}
+        with tempfile.TemporaryDirectory() as tmp, \
+                patch.object(mirror, "source_assets", return_value=assets), \
+                patch.object(mirror, "github_file"):
+            with self.assertRaisesRegex(ValueError, "payload verification failed"):
+                mirror.mirror_distro(registry, "repo-apt", Path(tmp))
+        self.assertEqual([(call.args[0], call.args[1])
+                          for call in registry.put.call_args_list],
+                         [(package, "test_1_arm64.deb")])
+
+
+if __name__ == "__main__":
+    unittest.main()

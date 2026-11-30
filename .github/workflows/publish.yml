@@ -16,8 +16,14 @@ on:
         required: false
       VOID_REPO_SIGNING_KEY:
         required: false
+      GITLAB_MIRROR_DEPLOY_TOKEN:
+        required: false
   workflow_dispatch:
     inputs:
+      mirror_only:
+        description: Retry the GitLab mirror using the current GitHub releases
+        type: boolean
+        default: false
       build_run:
         description: Build images and packages run ID for traditional package repositories and images
         type: string
@@ -40,8 +46,8 @@ jobs:
   publish:
     name: Publish package repositories and images
     if: >-
-      inputs.publish_packages || inputs.build_run != '' ||
-      (github.event_name == 'workflow_dispatch' && !inputs.publish_nix_cache && inputs.nix_cache_from_run == '')
+      !inputs.mirror_only && (inputs.publish_packages || inputs.build_run != '' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.publish_nix_cache && inputs.nix_cache_from_run == ''))
     runs-on: ubuntu-24.04-arm
     steps:
       - name: Check publication inputs
@@ -360,7 +366,7 @@ jobs:
 
   nix_publish:
     name: Publish Nix binary cache
-    if: inputs.publish_nix_cache || inputs.nix_cache_from_run != ''
+    if: ${{ !inputs.mirror_only && (inputs.publish_nix_cache || inputs.nix_cache_from_run != '') }}
     runs-on: ubuntu-24.04
     concurrency:
       group: nix-cache-publish
@@ -426,3 +432,31 @@ jobs:
         run: |
           python3 scripts/nix-cache.py publish "$RUNNER_TEMP/nix-cache" \
             --repository "$PACKAGE_REPOSITORY" --tag "nix-cache-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+
+  gitlab_mirror:
+    name: Mirror package repositories to GitLab
+    needs: [publish, nix_publish]
+    if: >-
+      ${{ always() && !cancelled() && vars.GITLAB_MIRROR_PROJECT_ID != '' &&
+        github.ref_name == github.event.repository.default_branch &&
+        (inputs.mirror_only || needs.publish.result == 'success' || needs.nix_publish.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITLAB_MIRROR_PROJECT_ID: ${{ vars.GITLAB_MIRROR_PROJECT_ID }}
+      GITLAB_MIRROR_DEPLOY_TOKEN: ${{ secrets.GITLAB_MIRROR_DEPLOY_TOKEN }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install RPM metadata tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y createrepo-c
+      - name: Synchronize public releases
+        run: |
+          python3 scripts/test-gitlab-mirror.py
+          scripts/mirror-gitlab-packages.py
