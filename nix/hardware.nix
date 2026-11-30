@@ -79,6 +79,7 @@ rec {
   sensh = pkgs.stdenv.mkDerivation {
     pname = "sensh";
     inherit (sources.sensh) src version;
+    patches = [ ../sensors/sensh-non-wakeup.patch ];
     nativeBuildInputs = [
       pkgs.meson
       pkgs.ninja

@@ -1,0 +1,12 @@
+--- a/sensh.c
++++ b/sensh.c
+@@ -185,7 +185,8 @@
+ 
+ 	sns_client_request_msg__pm_config__init(&pm_config);
+ 	pm_config.client_proc_type = 1;
+-	pm_config.delivery_type = 0;
++	/* Continuous sensor data must not wake the application processor. */
++	pm_config.delivery_type = msg_id == 513 ? 1 : 0;
+ 
+ 	sns_client_request_msg__body__init(&body);
+ 	body.has_is_passive = 1;

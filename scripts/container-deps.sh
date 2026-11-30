@@ -43,7 +43,7 @@ case ${DISTRO:?} in
                 python3-pyyaml python3-jinja2 python3-ply pkgconf-pkg-config \
                 glib2-devel systemd-devel libdrm-devel libevent-devel libyaml-devel \
                 libjpeg-turbo-devel qt6-qtbase-devel mesa-libEGL-devel mesa-libGL-devel mesa-libGLES-devel \
-                openssl-devel libatomic curl qmic qrtr-devel protobuf-c-devel protobuf-c-compiler
+                openssl-devel libatomic curl qmic qrtr-devel protobuf-c-devel protobuf-c-compiler patch
         fi
         ;;
     *) exit 2 ;;
