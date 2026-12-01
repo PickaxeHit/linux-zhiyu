@@ -43,13 +43,13 @@ class MirrorTests(unittest.TestCase):
     def test_apt_suite_references_pool_files_and_immutable_indexes(self):
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
-            package = "test_1_arm64.deb"
+            package = "test_1+zhiyu_arm64.deb"
             (work / "Packages").write_text(f"Package: test\nFilename: ./{package}\n")
             (work / "Release").write_text("Suite: stable\nCodename: zhiyu\nSHA256:\n")
             files = mirror.apt_index(work, {package: None})
             directory = work / "dists/zhiyu/main/binary-arm64"
             index = (directory / "Packages").read_text()
-            self.assertIn(f"Filename: pool/main/{package}", index)
+            self.assertIn("Filename: pool/main/test_1_plus_zhiyu_arm64.deb", index)
             self.assertEqual(gzip.decompress((directory / "Packages.gz").read_bytes()).decode(), index)
             release = (work / "dists/zhiyu/Release").read_text()
             self.assertIn("Suite: zhiyu\n", release)

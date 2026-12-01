@@ -133,9 +133,15 @@ class Registry:
                 raise ValueError(f"Empty GitLab download: {url}")
 
 
+def apt_pool_file(name):
+    # GitLab can reject a plus sign in a nested Generic Package filename.
+    # Debian uses the index's Filename field and the package's own metadata.
+    return "pool/main/" + name.replace("+", "_plus_")
+
+
 def apt_index(work, packages):
     """Build the suite index from the same payload as the flat APT mirror."""
-    pool = {f"./{name}": f"pool/main/{name}" for name in packages}
+    pool = {f"./{name}": apt_pool_file(name) for name in packages}
     seen = set()
 
     def pool_filename(match):
@@ -204,11 +210,13 @@ def mirror_distro(registry, tag, work):
                 raise ValueError(f"{tag}: missing {name}")
     current_index = set(indexes)
     native_apt = tag == "repo-apt"
+    if native_apt and len({apt_pool_file(name) for name in packages}) != len(packages):
+        raise ValueError("APT pool filenames collide")
     updates = {}
     for name, asset in payload.items():
         digest = (asset.get("digest") or "").removeprefix("sha256:")
         # Fedora needs a local copy of every RPM to regenerate relative metadata.
-        pool_name = f"pool/main/{name}" if native_apt else None
+        pool_name = apt_pool_file(name) if native_apt else None
         if (tag != "repodata" and digest and current.get(name) == digest
                 and (not pool_name or current.get(pool_name) == digest)):
             updates[name] = digest
@@ -243,7 +251,7 @@ def mirror_distro(registry, tag, work):
             apt_files[name] = registry.put(package, name, path, current,
                                             mutable="/by-hash/" not in name)
         registry.verify(package, apt_files)
-        registry.check_public(package, (f"pool/main/{next(iter(packages))}", *apt_files))
+        registry.check_public(package, (apt_pool_file(next(iter(packages))), *apt_files))
     for name in indexes:
         path = work / name
         if not native_apt and tag != "repodata":
