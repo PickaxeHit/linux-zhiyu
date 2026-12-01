@@ -45,7 +45,7 @@ for soname in "${versions[@]}"; do
   PKG_NAME=libcamera-zhiyu PKG_VERSION="$version" \
   PKG_LICENSE='LGPL-2.1-or-later AND GPL-2.0-or-later AND MIT' \
   PKG_DESC="Camera stack for the zhiyu port (simple pipeline, EGL debayer, CDAF)" \
-  PKG_DEB_DEPENDS="libc6, libstdc++6, libudev1, libdrm2, libyaml-0-2, libevent-2.1-7t64, libjpeg62-turbo, libqt6widgets6" \
+  PKG_DEB_DEPENDS="libc6, libstdc++6, libudev1, libdrm2, libyaml-0-2, libevent-2.1-7t64, libevent-pthreads-2.1-7t64, libjpeg62-turbo, libqt6widgets6" \
   PKG_DEB_PROVIDES="libcamera-tools, libcamera-ipa, libcamera$soname" \
   PKG_DEB_CONFLICTS="libcamera, libcamera-tools, libcamera-ipa, libcamera$soname" \
   PKG_DEB_REPLACES="libcamera, libcamera-tools, libcamera-ipa, libcamera$soname" \
