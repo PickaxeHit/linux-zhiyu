@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests for the GitLab mirror's integrity and publication ordering."""
+import gzip
 import hashlib
 import importlib.util
 from pathlib import Path
@@ -39,6 +40,26 @@ class MirrorTests(unittest.TestCase):
         self.assertTrue(registry.url("repo-rpm", "repodata/primary.xml.zst")
                         .endswith("/repo-rpm/1/repodata/primary.xml.zst"))
 
+    def test_apt_suite_references_pool_files_and_immutable_indexes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            package = "test_1_arm64.deb"
+            (work / "Packages").write_text(f"Package: test\nFilename: ./{package}\n")
+            (work / "Release").write_text("Suite: stable\nCodename: zhiyu\nSHA256:\n")
+            files = mirror.apt_index(work, {package: None})
+            directory = work / "dists/zhiyu/main/binary-arm64"
+            index = (directory / "Packages").read_text()
+            self.assertIn(f"Filename: pool/main/{package}", index)
+            self.assertEqual(gzip.decompress((directory / "Packages.gz").read_bytes()).decode(), index)
+            release = (work / "dists/zhiyu/Release").read_text()
+            self.assertIn("Suite: zhiyu\n", release)
+            self.assertIn("Acquire-By-Hash: yes\n", release)
+            for name in ("Packages", "Packages.gz"):
+                digest = mirror.checksum(directory / name)
+                self.assertIn(f"{digest} ", release)
+                self.assertEqual(files[f"dists/zhiyu/main/binary-arm64/by-hash/SHA256/{digest}"].read_bytes(),
+                                 (directory / name).read_bytes())
+
     def test_failed_payload_verification_leaves_indexes_untouched(self):
         registry = Mock()
         registry.files.return_value = {}
@@ -53,7 +74,8 @@ class MirrorTests(unittest.TestCase):
                 mirror.mirror_distro(registry, "repo-apt", Path(tmp))
         self.assertEqual([(call.args[0], call.args[1])
                           for call in registry.put.call_args_list],
-                         [(package, "test_1_arm64.deb")])
+                         [(package, "test_1_arm64.deb"),
+                          (package, "pool/main/test_1_arm64.deb")])
 
 
 if __name__ == "__main__":

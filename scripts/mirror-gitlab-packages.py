@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+import gzip
 import hashlib
 import json
 import os
@@ -132,6 +133,43 @@ class Registry:
                 raise ValueError(f"Empty GitLab download: {url}")
 
 
+def apt_index(work, packages):
+    """Build the suite index from the same payload as the flat APT mirror."""
+    pool = {f"./{name}": f"pool/main/{name}" for name in packages}
+    seen = set()
+
+    def pool_filename(match):
+        filename = match[1]
+        seen.add(filename)
+        return f"Filename: {pool[filename]}"
+
+    directory = work / "dists/zhiyu/main/binary-arm64"
+    directory.mkdir(parents=True)
+    index = re.sub(r"^Filename: (.+)$", pool_filename,
+                   (work / "Packages").read_text(), flags=re.MULTILINE)
+    if seen != pool.keys():
+        raise ValueError("APT package index and release payload disagree")
+    (directory / "Packages").write_text(index)
+    (directory / "Packages.gz").write_bytes(gzip.compress(index.encode(), mtime=0))
+
+    headers = (work / "Release").read_text().split("SHA256:", 1)[0]
+    headers = headers.replace("Suite: stable\n", "Suite: zhiyu\n")
+    lines = [headers.rstrip(), "Acquire-By-Hash: yes", "SHA256:"]
+    suite = work / "dists/zhiyu"
+    by_hash = directory / "by-hash/SHA256"
+    by_hash.mkdir(parents=True)
+    files = {}
+    for path in sorted(directory.glob("Packages*")):
+        digest = checksum(path)
+        lines.append(f" {digest} {path.stat().st_size:8} {path.relative_to(suite)}")
+        immutable = by_hash / digest
+        immutable.hardlink_to(path)
+        files[str(immutable.relative_to(work))] = immutable
+        files[str(path.relative_to(work))] = path
+    (suite / "Release").write_text("\n".join(lines) + "\n")
+    return files
+
+
 def mirror_distro(registry, tag, work):
     package, indexes, suffix = RELEASES[tag]
     assets = source_assets(tag)
@@ -142,6 +180,9 @@ def mirror_distro(registry, tag, work):
     if not packages:
         raise ValueError(f"{tag}: no packages")
     source = {name: asset.get("digest") or asset["id"] for name, asset in assets.items()}
+    if tag == "repo-apt":
+        source = {"assets": source, "layout": "flat-and-dists-v1"}
+        indexes = (*indexes, "dists/zhiyu/Release")
     source_path = work / "github-source.json"
     source_path.write_text(json.dumps(source, sort_keys=True) + "\n")
     current = registry.files(package)
@@ -158,16 +199,21 @@ def mirror_distro(registry, tag, work):
         for name in ("repo-public.pem", "manifest.json", "SHA256SUMS"):
             payload[name] = assets[name]
     if tag != "repodata":
-        for name in indexes:
+        for name in RELEASES[tag][1]:
             if name not in assets:
                 raise ValueError(f"{tag}: missing {name}")
     current_index = set(indexes)
+    native_apt = tag == "repo-apt"
     updates = {}
     for name, asset in payload.items():
         digest = (asset.get("digest") or "").removeprefix("sha256:")
         # Fedora needs a local copy of every RPM to regenerate relative metadata.
-        if tag != "repodata" and digest and current.get(name) == digest:
+        pool_name = f"pool/main/{name}" if native_apt else None
+        if (tag != "repodata" and digest and current.get(name) == digest
+                and (not pool_name or current.get(pool_name) == digest)):
             updates[name] = digest
+            if pool_name:
+                updates[pool_name] = digest
             continue
         path = work / name
         github_file(asset, path)
@@ -176,6 +222,8 @@ def mirror_distro(registry, tag, work):
             os.utime(path, (timestamp, timestamp))
         mutable = name not in packages and not name.endswith(".sig2")
         updates[name] = registry.put(package, name, path, current, mutable=mutable)
+        if pool_name:
+            updates[pool_name] = registry.put(package, pool_name, path, current)
     if tag == "repodata":
         revision = max(int((work / name).stat().st_mtime) for name in packages)
         subprocess.run((
@@ -187,9 +235,18 @@ def mirror_distro(registry, tag, work):
             if name not in current_index:
                 updates[name] = registry.put(package, name, path, current)
     registry.verify(package, updates)
+    if native_apt:
+        for name in ("Packages", "Packages.gz", "Release"):
+            github_file(assets[name], work / name)
+        apt_files = {}
+        for name, path in apt_index(work, packages).items():
+            apt_files[name] = registry.put(package, name, path, current,
+                                            mutable="/by-hash/" not in name)
+        registry.verify(package, apt_files)
+        registry.check_public(package, (f"pool/main/{next(iter(packages))}", *apt_files))
     for name in indexes:
         path = work / name
-        if tag != "repodata":
+        if not native_apt and tag != "repodata":
             github_file(assets[name], path)
         updates[name] = registry.put(package, name, path, current, mutable=True)
     registry.verify(package, {name: updates[name] for name in indexes})
