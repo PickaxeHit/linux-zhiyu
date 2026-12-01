@@ -74,8 +74,7 @@ class MirrorTests(unittest.TestCase):
                 mirror.mirror_distro(registry, "repo-apt", Path(tmp))
         self.assertEqual([(call.args[0], call.args[1])
                           for call in registry.put.call_args_list],
-                         [(package, "test_1_arm64.deb"),
-                          (package, "pool/main/test_1_arm64.deb")])
+                         [(package, "pool/main/test_1_arm64.deb")])
 
 
 if __name__ == "__main__":

@@ -140,7 +140,7 @@ def apt_pool_file(name):
 
 
 def apt_index(work, packages):
-    """Build the suite index from the same payload as the flat APT mirror."""
+    """Build the GitLab suite from the flat GitHub release index."""
     pool = {f"./{name}": apt_pool_file(name) for name in packages}
     seen = set()
 
@@ -177,7 +177,7 @@ def apt_index(work, packages):
 
 
 def mirror_distro(registry, tag, work):
-    package, indexes, suffix = RELEASES[tag]
+    package, source_indexes, suffix = RELEASES[tag]
     assets = source_assets(tag)
     if not assets:
         print(f"{tag}: channel has no published assets")
@@ -186,9 +186,11 @@ def mirror_distro(registry, tag, work):
     if not packages:
         raise ValueError(f"{tag}: no packages")
     source = {name: asset.get("digest") or asset["id"] for name, asset in assets.items()}
-    if tag == "repo-apt":
-        source = {"assets": source, "layout": "flat-and-dists-v1"}
-        indexes = (*indexes, "dists/zhiyu/Release")
+    native_apt = tag == "repo-apt"
+    indexes = source_indexes
+    if native_apt:
+        source = {"assets": source, "layout": "dists-v2"}
+        indexes = ("dists/zhiyu/Release",)
     source_path = work / "github-source.json"
     source_path.write_text(json.dumps(source, sort_keys=True) + "\n")
     current = registry.files(package)
@@ -205,23 +207,19 @@ def mirror_distro(registry, tag, work):
         for name in ("repo-public.pem", "manifest.json", "SHA256SUMS"):
             payload[name] = assets[name]
     if tag != "repodata":
-        for name in RELEASES[tag][1]:
+        for name in source_indexes:
             if name not in assets:
                 raise ValueError(f"{tag}: missing {name}")
     current_index = set(indexes)
-    native_apt = tag == "repo-apt"
     if native_apt and len({apt_pool_file(name) for name in packages}) != len(packages):
         raise ValueError("APT pool filenames collide")
     updates = {}
     for name, asset in payload.items():
         digest = (asset.get("digest") or "").removeprefix("sha256:")
         # Fedora needs a local copy of every RPM to regenerate relative metadata.
-        pool_name = apt_pool_file(name) if native_apt else None
-        if (tag != "repodata" and digest and current.get(name) == digest
-                and (not pool_name or current.get(pool_name) == digest)):
-            updates[name] = digest
-            if pool_name:
-                updates[pool_name] = digest
+        destination = apt_pool_file(name) if native_apt else name
+        if tag != "repodata" and digest and current.get(destination) == digest:
+            updates[destination] = digest
             continue
         path = work / name
         github_file(asset, path)
@@ -229,9 +227,7 @@ def mirror_distro(registry, tag, work):
             timestamp = int(datetime.fromisoformat(asset["updated_at"]).timestamp())
             os.utime(path, (timestamp, timestamp))
         mutable = name not in packages and not name.endswith(".sig2")
-        updates[name] = registry.put(package, name, path, current, mutable=mutable)
-        if pool_name:
-            updates[pool_name] = registry.put(package, pool_name, path, current)
+        updates[destination] = registry.put(package, destination, path, current, mutable=mutable)
     if tag == "repodata":
         revision = max(int((work / name).stat().st_mtime) for name in packages)
         subprocess.run((
@@ -244,21 +240,22 @@ def mirror_distro(registry, tag, work):
                 updates[name] = registry.put(package, name, path, current)
     registry.verify(package, updates)
     if native_apt:
-        for name in ("Packages", "Packages.gz", "Release"):
+        for name in ("Packages", "Release"):
             github_file(assets[name], work / name)
         apt_files = {}
         for name, path in apt_index(work, packages).items():
             apt_files[name] = registry.put(package, name, path, current,
                                             mutable="/by-hash/" not in name)
         registry.verify(package, apt_files)
-        registry.check_public(package, (apt_pool_file(next(iter(packages))), *apt_files))
+        registry.check_public(package, apt_files)
     for name in indexes:
         path = work / name
         if not native_apt and tag != "repodata":
             github_file(assets[name], path)
         updates[name] = registry.put(package, name, path, current, mutable=True)
     registry.verify(package, {name: updates[name] for name in indexes})
-    registry.check_public(package, (*indexes, next(iter(packages))))
+    sample = next(iter(packages))
+    registry.check_public(package, (*indexes, apt_pool_file(sample) if native_apt else sample))
     registry.put(package, source_path.name, source_path, current, mutable=True)
     print(f"{tag}: synchronized {len(packages)} packages")
 
