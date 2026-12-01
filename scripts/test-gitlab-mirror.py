@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import importlib.util
 from pathlib import Path
+from subprocess import CompletedProcess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -39,6 +40,46 @@ class MirrorTests(unittest.TestCase):
             self.assertEqual(registry.files("repo-rpm"), {"repodata/primary.xml.zst": "abc"})
         self.assertTrue(registry.url("repo-rpm", "repodata/primary.xml.zst")
                         .endswith("/repo-rpm/1/repodata/primary.xml.zst"))
+
+    def test_retry_upload_after_502(self):
+        registry = mirror.Registry("42", "unused")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "data"
+            path.write_bytes(b"data")
+            with patch.object(registry, "files", return_value={}) as files, \
+                    patch.object(mirror, "sleep") as sleep, \
+                    patch.object(mirror.subprocess, "run", side_effect=[
+                        CompletedProcess([], 22, "502"), CompletedProcess([], 0, "201"),
+                    ]) as run:
+                self.assertEqual(registry.put("repo", "data", path, {}), mirror.checksum(path))
+                self.assertEqual(run.call_count, 2)
+                files.assert_called_once_with("repo")
+                sleep.assert_called_once_with(1)
+
+    def test_committed_upload_with_502_is_not_sent_again(self):
+        registry = mirror.Registry("42", "unused")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "data"
+            path.write_bytes(b"data")
+            digest = mirror.checksum(path)
+            with patch.object(registry, "files", return_value={"data": digest}), \
+                    patch.object(mirror, "sleep") as sleep, \
+                    patch.object(mirror.subprocess, "run", return_value=CompletedProcess([], 22, "502")) as run:
+                self.assertEqual(registry.put("repo", "data", path, {}), digest)
+                run.assert_called_once()
+                sleep.assert_not_called()
+
+    def test_forbidden_upload_is_not_retried(self):
+        registry = mirror.Registry("42", "unused")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "data"
+            path.write_bytes(b"data")
+            with patch.object(registry, "files") as files, \
+                    patch.object(mirror.subprocess, "run", return_value=CompletedProcess([], 22, "403")) as run:
+                with self.assertRaisesRegex(ValueError, "HTTP 403"):
+                    registry.put("repo", "data", path, {})
+                run.assert_called_once()
+                files.assert_not_called()
 
     def test_apt_suite_references_pool_files_and_immutable_indexes(self):
         with tempfile.TemporaryDirectory() as tmp:

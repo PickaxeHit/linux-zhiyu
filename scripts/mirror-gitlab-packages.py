@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from time import sleep
 from urllib.parse import quote, unquote, urlencode, urlsplit
 
 REPOSITORY = "PickaxeHit/linux-zhiyu-pkgs"
@@ -114,11 +115,32 @@ class Registry:
             raise ValueError(f"Refusing to replace existing package contents: {package}/{name}")
         # Pass the token through stdin so it does not appear in argv or logs.
         config = f'header = "DEPLOY-TOKEN: {self.token}"\n'
-        subprocess.run(("curl", "--config", "-", "--fail", "--silent", "--show-error",
-                        "--connect-timeout", "15", "--max-time", "300", "--output", "/dev/null",
-                        "--upload-file", str(path), self.url(package, name)),
-                       input=config, text=True, check=True)
-        return digest
+        cmd = (
+            "curl", "--config", "-", "--fail", "--silent", "--show-error",
+            "--connect-timeout", "15", "--max-time", "300", "--output", "/dev/null",
+            "--write-out", "%{http_code}", "--upload-file", str(path), self.url(package, name),
+        )
+        for delay in (1, 2, 4, None):
+            result = subprocess.run(cmd, input=config, text=True, stdout=subprocess.PIPE)
+            status = result.stdout
+            if result.returncode == 0 and status == "201":
+                return digest
+            retryable = status in {"408", "429", "500", "502", "503", "504"} or (
+                status.startswith("2") and result.returncode != 0
+            ) or (status == "000" and result.returncode in {5, 6, 7, 18, 28, 52, 55, 56, 92})
+            if retryable:
+                # The server may have stored the file before its response failed.
+                stored = self.files(package).get(name)
+                if stored == digest:
+                    return digest
+                if stored is not None and not mutable:
+                    raise ValueError(f"Refusing to replace existing package contents: {package}/{name}")
+                if delay is not None:
+                    print(f"Retrying GitLab upload for {package}/{name} after HTTP {status} "
+                          f"(curl {result.returncode})", file=sys.stderr)
+                    sleep(delay)
+                    continue
+            raise ValueError(f"GitLab upload failed for {package}/{name}: HTTP {status} (curl {result.returncode})")
 
     def verify(self, package, expected):
         actual = self.files(package)
