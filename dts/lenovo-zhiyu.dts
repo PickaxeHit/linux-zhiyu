@@ -2870,12 +2870,12 @@
 			no-map;
 		};
 
+		/* FastRPC hands this entire region to the ADSP at probe. */
 		adsp-rpc-remote-heap {
-			compatible = "shared-dma-pool";
 			alloc-ranges = <0x00 0x00 0x00 0xffffffff>;
 			alignment = <0x00 0x400000>;
 			size = <0x00 0xc00000>;
-			reusable;
+			no-map;
 			phandle = <0x88>;
 		};
 
