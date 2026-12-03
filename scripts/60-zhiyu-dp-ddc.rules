@@ -1,0 +1,2 @@
+# Allow the active seat to use the Qualcomm DisplayPort AUX DDC/CI adapter.
+SUBSYSTEM=="i2c-dev", ATTR{name}=="dpu_dp_aux", DRIVERS=="msm-dp-display", TAG+="uaccess"

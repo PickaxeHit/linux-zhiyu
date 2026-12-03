@@ -47,6 +47,7 @@ rec {
   '';
   udev-rules = runCommand "zhiyu-udev-rules" { } ''
     install -Dm644 ${../scripts/60-persistent-v4l.rules} "$out/lib/udev/rules.d/60-persistent-v4l.rules"
+    install -Dm644 ${../scripts/60-zhiyu-dp-ddc.rules} "$out/lib/udev/rules.d/60-zhiyu-dp-ddc.rules"
     install -Dm644 ${../scripts/90-fastrpc.rules} "$out/lib/udev/rules.d/90-fastrpc.rules"
     install -Dm644 ${../scripts/70-zhiyu-dma-heap.rules} "$out/lib/udev/rules.d/70-zhiyu-dma-heap.rules"
     substitute ${../scripts/91-flash-led.rules} "$out/lib/udev/rules.d/91-flash-led.rules" \
