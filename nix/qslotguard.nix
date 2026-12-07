@@ -21,6 +21,11 @@ let
       dontPatchELF = static;
       buildPhase = ''
         runHook preBuild
+        export HOME="$TMPDIR/zig-home"
+        export XDG_CACHE_HOME="$TMPDIR/zig-xdg-cache"
+        export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-global-cache"
+        export ZIG_LOCAL_CACHE_DIR="$TMPDIR/zig-cache"
+        mkdir -p "$HOME" "$XDG_CACHE_HOME" "$ZIG_GLOBAL_CACHE_DIR" "$ZIG_LOCAL_CACHE_DIR"
         ${compiler}/zig build -Dtarget=${
           if static then "aarch64-linux-musl" else "aarch64-linux-gnu.2.28"
         } \
