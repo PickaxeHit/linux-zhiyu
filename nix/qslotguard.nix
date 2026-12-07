@@ -30,7 +30,7 @@ let
           if static then "aarch64-linux-musl" else "aarch64-linux-gnu.2.28"
         } \
           -Dcpu=generic -Doptimize=safe --prefix "$PWD/result" \
-          --cache-dir "$TMPDIR/zig-cache" --global-cache-dir "$TMPDIR/zig-global-cache"
+          --cache-dir "$ZIG_LOCAL_CACHE_DIR"
         runHook postBuild
       '';
       installPhase = ''

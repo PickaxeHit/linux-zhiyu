@@ -23,8 +23,11 @@ mkdir "$work/source"
 cp -a "$source_dir/build.zig" "$source_dir/src" "$work/source/"
 (
     cd "$work/source"
+    export ZIG_GLOBAL_CACHE_DIR="$work/global-cache"
+    export ZIG_LOCAL_CACHE_DIR="$work/cache"
+    mkdir -p "$ZIG_GLOBAL_CACHE_DIR" "$ZIG_LOCAL_CACHE_DIR"
     "$zig" build -Dtarget="$target" -Dcpu=generic -Doptimize=safe \
-        --prefix "$work/install" --cache-dir "$work/cache" --global-cache-dir "$work/global-cache"
+        --prefix "$work/install" --cache-dir "$ZIG_LOCAL_CACHE_DIR"
 )
 install -Dm755 "$work/install/bin/qsg" "$output"
 if [[ $(uname -m) == aarch64 ]]; then
