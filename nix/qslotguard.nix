@@ -21,7 +21,9 @@ let
       dontPatchELF = static;
       buildPhase = ''
         runHook preBuild
-        ${compiler}/zig build -Dtarget=${if static then "aarch64-linux-musl" else "aarch64-linux-gnu.2.28"} \
+        ${compiler}/zig build -Dtarget=${
+          if static then "aarch64-linux-musl" else "aarch64-linux-gnu.2.28"
+        } \
           -Dcpu=generic -Doptimize=safe --prefix "$PWD/result" \
           --cache-dir "$TMPDIR/zig-cache" --global-cache-dir "$TMPDIR/zig-global-cache"
         runHook postBuild
