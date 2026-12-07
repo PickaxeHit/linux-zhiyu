@@ -21,7 +21,7 @@ require((root / "etc/zhiyu-strict-boot").is_file(), "Missing strict userdata boo
 applets = set(output(bin_dir / "busybox", "--list").splitlines())
 required = {
     "busybox", "fsck.f2fs", "zhiyu-boot-select", "userdata-map", "keymint-recover",
-    "keymint-rpmb", "keymint-time", "charger", "btaddr",
+    "keymint-rpmb", "keymint-time", "charger", "btaddr", "qsg",
 }
 require(all((bin_dir / name).is_file() for name in required), "Missing early userspace tool")
 for path in bin_dir.iterdir():

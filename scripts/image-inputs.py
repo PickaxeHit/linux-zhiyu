@@ -4,7 +4,7 @@ import hashlib
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
-paths = ['deps/deps.json', 'containers/build-lock.json', 'scripts/check-rust.sh', 'initramfs-src', 'keymint', 'dts/lenovo-zhiyu.dts',
+paths = ['deps/deps.json', 'containers/build-lock.json', 'scripts/check-rust.sh', 'scripts/build-qsg.sh', 'initramfs-src', 'keymint', 'dts/lenovo-zhiyu.dts',
          'configs/modprobe.d', 'build.sh', 'mkbootimg', 'mkvendorbootimg',
          'mkinitbootimg', 'mkvbmetaimg', 'scripts/image-tools.sh', 'scripts/deps.py',
          'scripts/kernel-env.sh', 'scripts/image-inputs.py', 'bootconfig.extra']

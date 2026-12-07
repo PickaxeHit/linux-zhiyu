@@ -4,6 +4,7 @@
   kernel,
   firmware,
   keymint,
+  qsg-static,
 }:
 let
   # musl static programs do not fall back to Nix glibc loader, locale, or NSS paths.
@@ -82,6 +83,7 @@ let
           fsck-f2fs
           static-helpers
           keymint
+          qsg-static
           firmware
           kernel
           kernel.modules
@@ -94,6 +96,7 @@ let
         export MODULES_DIR=${kernel.modules}/lib/modules/$VER/kernel SYSTEM_MAP=${kernel}/System.map
         export BB_OUT=${busybox}/bin/busybox FSCK_OUT=${fsck-f2fs}/bin/fsck.f2fs
         export STATIC_HELPERS=${static-helpers} KEYMINT_TOOLS=${keymint}
+        export QSG_OUT=${qsg-static}/bin/qsg
         export FW_SRC=${firmware} FW_TREE=${firmware}/lib/firmware
         PREBUILT=1 STAGE_PARENT="$PWD" OUT="$PWD/stage" bash source/initramfs-src/build.sh
 

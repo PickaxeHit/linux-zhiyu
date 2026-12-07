@@ -8,7 +8,8 @@
       "qcom-va-driver"
     ],
     "locked": [
-      "sensh"
+      "sensh",
+      "qslotguard"
     ],
     "build_only": [
       "qmic"
@@ -16,7 +17,8 @@
     "published": {
       "libcamera-zhiyu": 2,
       "zhiyu-sensord": 1,
-      "sensh": 1
+      "sensh": 1,
+      "qslotguard": 1
     }
   },
   "arch": {
@@ -31,13 +33,15 @@
     ],
     "locked": [
       "sensh",
-      "qcom-va-driver"
+      "qcom-va-driver",
+      "qslotguard"
     ],
     "published": {
       "libcamera-zhiyu": 1,
       "zhiyu-sensord": 1,
       "sensh": 1,
-      "qcom-va-driver": 1
+      "qcom-va-driver": 1,
+      "qslotguard": 1
     }
   },
   "fedora": {
@@ -49,14 +53,16 @@
     "locked": [
       "sensh",
       "hexagonrpc",
-      "qcom-va-driver"
+      "qcom-va-driver",
+      "qslotguard"
     ],
     "published": {
       "libcamera-zhiyu": 2,
       "zhiyu-sensord": 1,
       "sensh": 1,
       "hexagonrpc": 1,
-      "qcom-va-driver": 1
+      "qcom-va-driver": 1,
+      "qslotguard": 1
     }
   },
   "void": {
@@ -65,7 +71,8 @@
       "sensh",
       "hexagonrpc",
       "qcom-va-driver",
-      "qbootctl"
+      "qbootctl",
+      "qslotguard"
     ],
     "build_only": [
       "qmic"
@@ -77,7 +84,8 @@
       "hexagonrpc": 1,
       "zhiyu-qrtr": 1,
       "qcom-va-driver": 1,
-      "qbootctl": 1
+      "qbootctl": 1,
+      "qslotguard": 1
     }
   },
   "nix": {
@@ -89,7 +97,8 @@
     ],
     "locked": [
       "sensh",
-      "qcom-va-driver"
+      "qcom-va-driver",
+      "qslotguard"
     ]
   }
 }

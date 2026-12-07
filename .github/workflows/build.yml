@@ -299,7 +299,7 @@ jobs:
               xbps-install -Suy xbps
               xbps-install -Suy
               xbps-install -y libcamera
-              xbps-install -y --repository=/repo linux-zhiyu-modules linux-zhiyu-headers linux-zhiyu-firmware linux-zhiyu-images libcamera-zhiyu zhiyu-sensord qcom-va-driver qbootctl
+              xbps-install -y --repository=/repo linux-zhiyu-modules linux-zhiyu-headers linux-zhiyu-firmware linux-zhiyu-images libcamera-zhiyu zhiyu-sensord qcom-va-driver qbootctl qslotguard
               # OCI images may supply /proc/mounts rather than the symlink
               # recorded by Void base-files. Normalize only that known case.
               if [ "$(readlink /etc/mtab)" = /proc/mounts ]; then
@@ -315,7 +315,7 @@ jobs:
               for driver in v4l2 msm qcom; do test -f "/usr/lib/dri/${driver}_drv_video.so"; done
               loader=/usr/lib/ld-linux-aarch64.so.1
               test -x "$loader"
-              for binary in /usr/bin/qbootctl /usr/bin/zhiyu-sensord /usr/bin/sensh /usr/bin/hexagonrpcd /usr/lib/dri/v4l2_drv_video.so /usr/lib/libcamera.so.*; do
+              for binary in /usr/bin/qbootctl /usr/bin/qsg /usr/bin/zhiyu-sensord /usr/bin/sensh /usr/bin/hexagonrpcd /usr/lib/dri/v4l2_drv_video.so /usr/lib/libcamera.so.*; do
                 test -f "$binary"
                 deps=$("$loader" --list "$binary")
                 echo "$deps"
@@ -430,7 +430,7 @@ jobs:
           set -o pipefail
           nix build --no-link --print-out-paths -L \
             '.#kernel^*' .#dtb .#firmware .#sns .#topology .#ucm2 .#udev-rules \
-            .#initramfs .#busybox .#fsck-f2fs .#keymint .#static-helpers \
+            .#initramfs .#busybox .#fsck-f2fs .#keymint .#static-helpers .#qslotguard .#qsg-static \
             .#sensh .#sensord .#hexagonrpc '.#libcamera-0_7^*' '.#libcamera-0_8^*' \
             .#flasher .#qcom-va-driver |
             python3 scripts/nix-cache.py prepare "$RUNNER_TEMP/nix-cache"

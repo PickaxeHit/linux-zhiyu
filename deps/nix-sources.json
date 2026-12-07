@@ -84,6 +84,13 @@
     "rev": "35eff37ffcf79643eb29583f1960c5f636e287df",
     "url": "https://github.com/radxa-pkg/qcom-va-driver.git"
   },
+  "qslotguard": {
+    "archive": "https://codeload.github.com/PickaxeHit/QSlotGuard/tar.gz/b303cf87c9cf37d0a8c71ed4d99bcb603d41e80f",
+    "fetcher": "unpacked",
+    "hash": "sha256-VreXzptqZlxXgsXtsPrzFy+HbPwVC49bDV5FdD6QMnw=",
+    "rev": "b303cf87c9cf37d0a8c71ed4d99bcb603d41e80f",
+    "url": "https://github.com/PickaxeHit/QSlotGuard.git"
+  },
   "quic-teec": {
     "archive": "https://codeload.github.com/quic/quic-teec/tar.gz/34fa8197a34a06ec0187c2958c776f3c3a6b9ec1",
     "fetcher": "unpacked",
@@ -96,5 +103,17 @@
     "hash": "sha256-sh/0BoGpBXF+GzLstQ8mObsCtDcnccm7yT0xArijn+g=",
     "rev": "560b48080283fe73ca5e67635b566177028cebc9",
     "url": "https://gitlab.com/flamingradian/sensh.git"
+  },
+  "zig-aarch64-linux": {
+    "fetcher": "archive",
+    "hash": "sha256-oVRtVkbrGEQ3kY1mNcprdioOiJ6sCc73IO56HtP+d5U=",
+    "sha256": "a1546d5646eb184437918d6635ca6b762a0e889eac09cef720ee7a1ed3fe7795",
+    "url": "https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz"
+  },
+  "zig-x86_64-linux": {
+    "fetcher": "archive",
+    "hash": "sha256-NYGGPjy8/Q/ODvxoLOfp6T2pZmipd3kdNWom0qfpsXo=",
+    "sha256": "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a",
+    "url": "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz"
   }
 }

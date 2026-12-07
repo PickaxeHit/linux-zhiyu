@@ -15,6 +15,7 @@ if compgen -G "$rpms/sensh-*.aarch64.rpm" >/dev/null; then
     upstream_packages+=(sensh)
 fi
 if compgen -G "$rpms/qcom-va-driver-*.aarch64.rpm" >/dev/null; then upstream_packages+=(qcom-va-driver); fi
+if compgen -G "$rpms/qslotguard-*.aarch64.rpm" >/dev/null; then upstream_packages+=(qslotguard); fi
 if git show "$sha:deps/package-sources.json" > "$work/package-sources.json" 2>/dev/null; then
     python3 scripts/package_set.py fedora "$rpms" --kernel --userspace --policy "$work/package-sources.json"
 fi

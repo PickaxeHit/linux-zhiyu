@@ -10,7 +10,7 @@ case ${DISTRO:?} in
             apt-get install -y --no-install-recommends build-essential
         fi
         if [[ $BUILD_USERSPACE == true ]]; then
-            apt-get install -y --no-install-recommends build-essential meson ninja-build git patch pkg-config \
+            apt-get install -y --no-install-recommends build-essential meson ninja-build git curl patch pkg-config \
                 python3-jinja2 python3-ply python3-yaml python3-pip \
                 libudev-dev libdrm-dev libevent-dev libyaml-dev libjpeg-dev libglib2.0-dev \
                 qt6-base-dev libgl-dev libegl-dev libgles-dev libssl-dev libqrtr-dev libprotobuf-c-dev protobuf-c-compiler
@@ -46,7 +46,7 @@ CONF
             pacman -S --noconfirm --needed gcc make
         fi
         if [[ $BUILD_USERSPACE == true ]]; then
-            pacman -S --noconfirm --needed base-devel meson ninja git patch pkgconf qt6-tools \
+            pacman -S --noconfirm --needed base-devel meson ninja git curl patch pkgconf qt6-tools \
                 python-jinja python-ply python-yaml systemd-libs libdrm libevent libyaml \
                 libjpeg-turbo glib2 qt6-base libglvnd mesa openssl protobuf-c libva json-c
             scripts/build-aur.sh
@@ -71,7 +71,7 @@ CONF
         xbps-install -Suy
         xbps-install -y bash coreutils findutils tar gzip xz zstd binutils python3 util-linux ca-certificates git base-devel
         if [[ $BUILD_USERSPACE == true ]]; then
-            xbps-install -y meson ninja patch pkg-config python3-Jinja2 python3-ply python3-yaml \
+            xbps-install -y meson ninja curl patch pkg-config python3-Jinja2 python3-ply python3-yaml \
                 eudev-libudev-devel libdrm-devel libevent-devel libyaml-devel libjpeg-turbo-devel \
                 glib-devel qt6-base-devel libglvnd-devel libgbm-devel openssl-devel \
                 gstreamer1-devel gst-plugins-base1-devel protobuf-c-devel libva-devel linux-headers

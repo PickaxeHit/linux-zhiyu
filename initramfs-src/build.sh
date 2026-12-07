@@ -24,6 +24,7 @@ VER=${VER:-$(make -s -C "$KS" ARCH=arm64 kernelrelease)}
 BB=${BB_OUT:-$root/out/build/busybox/bin/busybox}
 firmware=${FW_SRC:-$(python3 "$root/scripts/deps.py" path firmware)}
 fsck=${FSCK_OUT:-$root/out/build/f2fs/bin/fsck.f2fs}
+qsg=${QSG_OUT:-$root/out/build/qsg/static/bin/qsg}
 TPLG_OUT=${TPLG_OUT:-$root/out/sm8750-tplg.bin}
 
 die() { echo "build.sh: $*" >&2; exit 1; }
@@ -87,6 +88,14 @@ if [ -x "$fsck" ]; then
 	install -m 0755 "$fsck" "$stage/bin/fsck.f2fs"
 	echo "helper : fsck.f2fs ($(stat -c %s "$stage/bin/fsck.f2fs") bytes)"
 fi
+
+# Stage QSlotGuard from the pinned source, independently of release binaries.
+if [ "${PREBUILT:-0}" != 1 ]; then
+    bash "$root/scripts/build-qsg.sh" static "$qsg"
+fi
+[ -x "$qsg" ] || die "missing $qsg"
+file -b "$qsg" | grep -q "statically linked" || die "$qsg is not statically linked"
+install -m 0755 "$qsg" "$stage/bin/qsg"
 
 # Stage fully static clients built from source and verified static libraries.
 if [ "${PREBUILT:-0}" = 1 ]; then

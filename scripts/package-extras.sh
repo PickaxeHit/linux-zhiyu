@@ -138,3 +138,28 @@ if [[ $DISTRO == void ]]; then
         PKG_DESC='Qualcomm boot slot controller' \
         scripts/emit-package.sh "$stage/qbootctl" "$PACKAGE_OUT"
 fi
+
+# QSlotGuard is built in each distribution container from the same source pin.
+qsg_source=$(python3 scripts/deps.py path qslotguard)
+qsg_stage="$stage/qslotguard"
+rm -rf "$qsg_stage"
+QSG_BUILD_DIR="$build/qslotguard" bash scripts/build-qsg.sh dynamic "$qsg_stage/usr/bin/qsg"
+if [[ $DISTRO == void ]]; then
+    for script in run finish; do
+        install -Dm755 "$qsg_source/contrib/runit/qsg-mark-successful/$script" \
+            "$qsg_stage/etc/sv/qsg-mark-successful/$script"
+    done
+else
+    install -Dm644 "$qsg_source/contrib/systemd/qsg-mark-successful.service" \
+        "$qsg_stage/usr/lib/systemd/system/qsg-mark-successful.service"
+fi
+qsg_version=$(python3 -c 'import json; print(json.load(open("deps/deps.json"))["qslotguard"]["version"])')
+notice="$qsg_stage/usr/share/licenses/qslotguard/NOTICE.md"
+mkdir -p "$(dirname "$notice")"
+printf 'QSlotGuard\n\nSource: %s\nRevision: %s\n\nThe pinned upstream source does not declare a license.\n' \
+    "$(python3 scripts/deps.py url qslotguard)" "$(python3 scripts/deps.py rev qslotguard)" > "$notice"
+PKG_NAME=qslotguard PKG_VERSION="$qsg_version" PKG_LICENSE=LicenseRef-Unspecified \
+    PKG_URL=https://github.com/PickaxeHit/QSlotGuard \
+    PKG_DESC='Qualcomm UFS A/B slot metadata inspection and maintenance' \
+    PKG_DEB_DEPENDS=libc6 PKG_ARCH_DEPENDS=glibc \
+    scripts/emit-package.sh "$qsg_stage" "$PACKAGE_OUT"

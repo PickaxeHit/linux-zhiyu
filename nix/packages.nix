@@ -9,12 +9,14 @@ let
   };
   hardware = import ./hardware.nix { inherit pkgs sources; };
   keymint = import ./keymint.nix { inherit pkgs sources; };
+  qsg = import ./qslotguard.nix { inherit pkgs sources; };
   mkInitramfs =
     kernel:
     import ./initramfs.nix {
       inherit pkgs sources kernel;
       inherit (hardware) firmware;
       inherit (keymint) keymint;
+      inherit (qsg) qsg-static;
     };
   initramfs = mkInitramfs kernel;
   dtb = import ./dtb.nix {
@@ -35,6 +37,7 @@ let
   packages =
     hardware
     // keymint
+    // qsg
     // initramfs
     // defaultImages
     // {
