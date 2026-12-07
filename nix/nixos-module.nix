@@ -115,11 +115,11 @@ in
 
     environment.systemPackages = [
       p.flasher
-      pkgs.qbootctl
       p.qslotguard
     ]
     ++ lib.optional cfg.camera.enable camera.upstream;
     systemd.packages = [ p.qslotguard ];
+    systemd.services.qsg-mark-successful.wantedBy = [ "multi-user.target" ];
     environment.etc."machine-info".text = "CHASSIS=tablet\n";
     environment.etc."alsa/ucm2".source = ucm;
     environment.sessionVariables.ALSA_CONFIG_UCM2 = ucm;
