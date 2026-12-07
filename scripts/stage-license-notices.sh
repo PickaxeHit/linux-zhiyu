@@ -37,5 +37,7 @@ esac
 if [ "$name" = linux-zhiyu-images ]; then
     install -d "$dest/initramfs"
     install -m644 "$root/licenses/initramfs/"* "$dest/initramfs/"
+    qsg_source=$(python3 "$root/scripts/deps.py" path qslotguard)
+    install -m644 "$qsg_source/LICENSE" "$dest/initramfs/QSlotGuard-0BSD.txt"
     install -m644 "${KS:-$root/kernel-source}/LICENSES/preferred/LGPL-2.1" "$dest/initramfs/LGPL-2.1.txt"
 fi

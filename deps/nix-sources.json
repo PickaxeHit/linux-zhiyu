@@ -85,10 +85,10 @@
     "url": "https://github.com/radxa-pkg/qcom-va-driver.git"
   },
   "qslotguard": {
-    "archive": "https://codeload.github.com/PickaxeHit/QSlotGuard/tar.gz/b303cf87c9cf37d0a8c71ed4d99bcb603d41e80f",
+    "archive": "https://codeload.github.com/PickaxeHit/QSlotGuard/tar.gz/82c7ec01d609319f4fe619a1e7f0771cee548266",
     "fetcher": "unpacked",
-    "hash": "sha256-VreXzptqZlxXgsXtsPrzFy+HbPwVC49bDV5FdD6QMnw=",
-    "rev": "b303cf87c9cf37d0a8c71ed4d99bcb603d41e80f",
+    "hash": "sha256-xF/oBX0Bc5GIf0F39lezlz/WvDeLkcUMgJhTgv16RFY=",
+    "rev": "82c7ec01d609319f4fe619a1e7f0771cee548266",
     "url": "https://github.com/PickaxeHit/QSlotGuard.git"
   },
   "quic-teec": {

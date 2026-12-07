@@ -153,12 +153,14 @@ else
     install -Dm644 "$qsg_source/contrib/systemd/qsg-mark-successful.service" \
         "$qsg_stage/usr/lib/systemd/system/qsg-mark-successful.service"
 fi
-qsg_version=$(python3 -c 'import json; print(json.load(open("deps/deps.json"))["qslotguard"]["version"])')
+qsg_version=$(python3 -c 'import json; print(json.load(open("deps/deps.json"))["qslotguard"]["tag"].removeprefix("v"))')
+test "$(cat "$qsg_source/src/version.txt")" = "$qsg_version"
+install -Dm644 "$qsg_source/LICENSE" "$qsg_stage/usr/share/licenses/qslotguard/LICENSE"
 notice="$qsg_stage/usr/share/licenses/qslotguard/NOTICE.md"
 mkdir -p "$(dirname "$notice")"
-printf 'QSlotGuard\n\nSource: %s\nRevision: %s\n\nThe pinned upstream source does not declare a license.\n' \
+printf 'QSlotGuard\n\nSource: %s\nRevision: %s\n\nLicense: 0BSD\n' \
     "$(python3 scripts/deps.py url qslotguard)" "$(python3 scripts/deps.py rev qslotguard)" > "$notice"
-PKG_NAME=qslotguard PKG_VERSION="$qsg_version" PKG_LICENSE=LicenseRef-Unspecified \
+PKG_NAME=qslotguard PKG_VERSION="$qsg_version" PKG_LICENSE=0BSD \
     PKG_URL=https://github.com/PickaxeHit/QSlotGuard \
     PKG_DESC='Qualcomm UFS A/B slot metadata inspection and maintenance' \
     PKG_DEB_DEPENDS=libc6 PKG_ARCH_DEPENDS=glibc \

@@ -107,8 +107,8 @@
   "qslotguard": {
     "type": "git",
     "url": "https://github.com/PickaxeHit/QSlotGuard.git",
-    "version": "0.0.20261208",
-    "rev": "b303cf87c9cf37d0a8c71ed4d99bcb603d41e80f"
+    "tag": "v0.1.0",
+    "rev": "82c7ec01d609319f4fe619a1e7f0771cee548266"
   },
   "zig-aarch64-linux": {
     "type": "tarball",

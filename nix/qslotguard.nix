@@ -28,7 +28,9 @@ let
       '';
       installPhase = ''
         runHook preInstall
+        test "$(cat src/version.txt)" = ${sources.qslotguard.version}
         install -Dm755 result/bin/qsg "$out/bin/qsg"
+        install -Dm644 LICENSE "$out/share/licenses/qslotguard/LICENSE"
         ${lib.optionalString (!static) ''
           patchelf --set-interpreter "$(cat ${pkgs.stdenv.cc}/nix-support/dynamic-linker)" \
             --set-rpath "${lib.getLib pkgs.glibc}/lib" "$out/bin/qsg"
@@ -40,7 +42,10 @@ let
         "$STRIP" --strip-all "$out/bin/qsg"
         runHook postInstall
       '';
-      meta.platforms = [ "aarch64-linux" ];
+      meta = {
+        platforms = [ "aarch64-linux" ];
+        license = lib.licenses.bsd0;
+      };
     };
 in
 {
