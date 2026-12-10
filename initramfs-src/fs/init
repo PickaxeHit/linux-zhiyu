@@ -46,6 +46,9 @@ mkdir -p /dev/pts /run /sys/kernel/config
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /run
 
+# Avoid forcing small-core CPUs to max frequency on every RT wakeup (reduces coil whine).
+[ -w /proc/sys/kernel/sched_util_clamp_min_rt_default ] && echo 0 > /proc/sys/kernel/sched_util_clamp_min_rt_default
+
 # Kernel log doubles as the on-screen progress channel: fbcon paints
 # /dev/kmsg messages onto the bootloader framebuffer.
 # Only ever write to the kernel log: visibility on the console is then
