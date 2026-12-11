@@ -75,7 +75,7 @@ let
         installPhase = ''
           runHook preInstall
           mkdir -p "$out/lib" "$out/src"
-          ar rcs "$out/lib/libminkadaptor.a" libminkadaptor/CMakeFiles/minkadaptor.dir/src/*.o
+          "$AR" rcs "$out/lib/libminkadaptor.a" libminkadaptor/CMakeFiles/minkadaptor.dir/src/*.o
           cp -R ../libminkadaptor ../listeners "$out/src/"
           runHook postInstall
         '';
@@ -98,7 +98,6 @@ let
   );
   helpers = stdenv.mkDerivation {
     name = "zhiyu-keymint-helpers";
-    nativeBuildInputs = [ pkgs.binutils ];
     disallowedReferences = [
       openssl
       minkipc
@@ -106,6 +105,7 @@ let
       qcbor
     ];
     buildCommand = ''
+      export PATH="${pkgs.pkgsBuildBuild.binutils}/bin:$PATH"
       mkdir -p src/keymint src/initramfs-src/src "$out"
       cp ${../keymint/build.sh} src/keymint/build.sh
       cp ${../keymint/stage-initramfs.sh} src/keymint/stage-initramfs.sh

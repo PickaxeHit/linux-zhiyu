@@ -14,11 +14,12 @@ let
     stdenv.mkDerivation {
       pname = "zhiyu-${name}";
       inherit (source) version src;
+      depsBuildBuild = [ pkgs.buildPackages.stdenv.cc ];
       nativeBuildInputs = [ pkgs.file ] ++ inputs;
       buildCommand = ''
         mkdir -p src/initramfs-src "$out/bin"
         cp ${script} src/initramfs-src/build.sh
-        export CROSS_COMPILE="" JOBS="$NIX_BUILD_CORES"
+        export CROSS_COMPILE="${stdenv.cc.targetPrefix}" JOBS="$NIX_BUILD_CORES"
         ${vars}
         bash src/initramfs-src/build.sh
       '';
@@ -70,13 +71,12 @@ let
   initramfs =
     pkgs.runCommand "zhiyu-initramfs-${kernel.modDirVersion}"
       {
-        nativeBuildInputs = with pkgs; [
+        nativeBuildInputs = with pkgs.buildPackages; [
           cpio
           kmod
           file
           python3
           gzip
-          binutils
         ];
         disallowedReferences = [
           busybox
@@ -90,6 +90,7 @@ let
         ];
       }
       ''
+        export PATH="${pkgs.pkgsBuildBuild.binutils}/bin:$PATH"
         mkdir -p "$out" source/initramfs-src
         cp -R ${tree}/. source/initramfs-src/
         export KS=${kernel} VER=${kernel.modDirVersion}
