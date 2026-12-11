@@ -1,10 +1,11 @@
-{ pkgs }:
+{ pkgs, kernelSource ? null }:
 let
   sources = import ./sources.nix { inherit pkgs; };
+  source = if kernelSource == null then sources.kernel-source else kernelSource;
   cameraBase = pkgs.libcamera;
   cameraABI = pkgs.lib.versions.majorMinor cameraBase.version;
   kernel = pkgs.callPackage ./kernel.nix {
-    source = sources.kernel-source;
+    inherit source;
     kernelPatches = [ ];
   };
   hardware = import ./hardware.nix { inherit pkgs sources; };
@@ -20,8 +21,7 @@ let
     };
   initramfs = mkInitramfs kernel;
   dtb = import ./dtb.nix {
-    inherit pkgs;
-    source = sources.kernel-source;
+    inherit pkgs source;
   };
   mkImages =
     kernel:
