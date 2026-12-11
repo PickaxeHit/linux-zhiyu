@@ -1,9 +1,9 @@
 { pkgs, source }:
-pkgs.runCommand "zhiyu-dtb"
+pkgs.buildPackages.runCommand "zhiyu-dtb"
   {
     nativeBuildInputs = [
-      pkgs.stdenv.cc
-      pkgs.dtc
+      pkgs.buildPackages.stdenv.cc
+      pkgs.buildPackages.dtc
     ];
   }
   ''
