@@ -133,20 +133,20 @@ while IFS=$'\t' read -r rel src; do
 done < "$here/modules.tsv"
 
 # ---- 5. modprobe index and load order -------------------------------------
+moddir="$stage/lib/modules/$VER"
+module_metadata="$MODULES_DIR"
 if [ "${PREBUILT:-0}" = 1 ]; then
-	moddir="$stage/lib/modules/$VER"
-	install -m 0644 "$MODULES_DIR"/../modules.builtin{,.modinfo} "$moddir/"
-	awk -F '\t' '$1 != "" && $1 !~ /^#/ { print $1 }' "$here/modules.tsv" > "$moddir/modules.order"
-	# depmod returns success for unresolved symbols, so inspect diagnostics.
-	depmod -e -F "$SYSTEM_MAP" -b "$stage" "$VER" 2> "$stage/depmod.log"
-	if [ -s "$stage/depmod.log" ]; then
-		cat "$stage/depmod.log" >&2
-		die "depmod reported incomplete module dependencies"
-	fi
-	rm "$stage/depmod.log"
-else
-	depmod -b "$stage" "$VER" 2>/dev/null || echo "   depmod: warnings ignored"
+	module_metadata="$MODULES_DIR/.."
 fi
+install -m 0644 "$module_metadata"/modules.builtin{,.modinfo} "$moddir/"
+awk -F '\t' '$1 != "" && $1 !~ /^#/ { print $1 }' "$here/modules.tsv" > "$moddir/modules.order"
+# depmod returns success for unresolved symbols, so inspect diagnostics.
+if ! depmod -e -F "${SYSTEM_MAP:-$MODULES_DIR/System.map}" -b "$stage" "$VER" 2> "$stage/depmod.log" ||
+   [ -s "$stage/depmod.log" ]; then
+	cat "$stage/depmod.log" >&2
+	die "depmod reported incomplete module dependencies"
+fi
+rm "$stage/depmod.log"
 
 # depmod knows the dependency graph; hand it to init so the modules can be
 # insmod'ed in an order that never hits "Unknown symbol" (see order-modules.py

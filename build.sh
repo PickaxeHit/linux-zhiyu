@@ -10,6 +10,9 @@ export IMAGE_COMPRESSION=${IMAGE_COMPRESSION:-xz}
 kernel() {
     source scripts/kernel-env.sh
     mkdir -p out "$KBUILD_DIR"
+    if grep -qx 'CONFIG_RUST=y' "$CFG"; then
+        kmake rustavailable
+    fi
     local input_id
     input_id=$(kernel_id)
     # Discard only this Kbuild object tree when switching input/toolchain.
@@ -20,6 +23,7 @@ kernel() {
     rm -f out/kernel-build.id out/images-build.id out/package-build.id out/manifest.json
     cp "$CFG" "$KBUILD_DIR/.config"
     kmake olddefconfig
+    python3 nix/check-kconfig.py "$CFG" "$KBUILD_DIR/.config"
     kmake -j"$JOBS" Image modules
     kmake -s kernelrelease > out/kernel-release
     kernel_id > out/kernel-build.id

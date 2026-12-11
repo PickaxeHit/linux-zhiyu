@@ -33,7 +33,7 @@ bash scripts/stage-license-notices.sh stage/linux-zhiyu-modules linux-zhiyu-modu
 # Refuse unsupported configurations rather than deliver native x86 tools.
 if [[ $(uname -m) != aarch64 ]]; then
     [[ $("${CROSS_COMPILE}gcc" -dumpmachine) == aarch64* ]] || { echo "ARM64 cross compiler required" >&2; exit 1; }
-    if grep -Eq '^CONFIG_(OBJTOOL|DEBUG_INFO_BTF_MODULES|GCC_PLUGINS|RUST)=y$' "$KBUILD_DIR/.config"; then
+    if grep -Eq '^CONFIG_(OBJTOOL|DEBUG_INFO_BTF_MODULES|GCC_PLUGINS)=y$' "$KBUILD_DIR/.config"; then
         echo 'This config needs extra target-native header tools; stage on ARM64' >&2; exit 1
     fi
 fi

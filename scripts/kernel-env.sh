@@ -18,7 +18,21 @@ kmake() {
     make -C "$KS" O="$KBUILD_DIR" ARCH=arm64 CROSS_COMPILE="$CROSS_COMPILE" CC="$cc" LOCALVERSION= "$@"
 }
 kernel_id() {
-    { git -C "$KS" rev-parse HEAD; git -C "$KS" diff HEAD --binary; git -C "$KS" ls-files --others --exclude-standard | LC_ALL=C sort | while IFS= read -r f; do sha256sum "$KS/$f"; done; sha256sum "$CFG"; "${CROSS_COMPILE}gcc" --version; "$CC_AARCH64" --version; gcc --version; printf '%s\n' "$CROSS_COMPILE" "$KS" 'LOCALVERSION='; } | sha256sum | cut -d' ' -f1
+    {
+        git -C "$KS" rev-parse HEAD
+        git -C "$KS" diff HEAD --binary
+        git -C "$KS" ls-files --others --exclude-standard | LC_ALL=C sort | while IFS= read -r f; do sha256sum "$KS/$f"; done
+        sha256sum "$CFG"
+        "${CROSS_COMPILE}gcc" --version
+        "$CC_AARCH64" --version
+        gcc --version
+        if grep -qx 'CONFIG_RUST=y' "$CFG"; then
+            "${RUSTC:-rustc}" --version --verbose
+            "${BINDGEN:-bindgen}" --version
+            printf '%s\n' "${RUST_LIB_SRC:-}" "${LIBCLANG_PATH:-}"
+        fi
+        printf '%s\n' "$CROSS_COMPILE" "$KS" 'LOCALVERSION='
+    } | sha256sum | cut -d' ' -f1
 }
 images_id() {
     { kernel_id; python3 "$root/scripts/image-inputs.py"; sha256sum "${KEY:-$root/avb-test-key.pem}"; } | sha256sum | cut -d' ' -f1
