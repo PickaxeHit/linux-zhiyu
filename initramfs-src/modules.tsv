@@ -1,4 +1,4 @@
-# target under lib/modules/<ver>/	kernel-source relative path
+# target under lib/modules/<ver>/	kernel-source relative path	optional if-built for version-specific dependencies
 ath12k.ko	drivers/net/wireless/ath/ath12k/ath12k.ko
 ath12k_wifi7.ko	drivers/net/wireless/ath/ath12k/wifi7/ath12k_wifi7.ko
 audio/apr.ko	drivers/soc/qcom/apr.ko
@@ -85,6 +85,7 @@ qcom_pdr_msg.ko	drivers/soc/qcom/qcom_pdr_msg.ko
 qcom_pil_info.ko	drivers/remoteproc/qcom_pil_info.ko
 qcom_q6v5.ko	drivers/remoteproc/qcom_q6v5.ko
 qcom_q6v5_pas.ko	drivers/remoteproc/qcom_q6v5_pas.ko
+qmi_tmd.ko	drivers/soc/qcom/qmi_tmd.ko	if-built
 qcom_sysmon.ko	drivers/remoteproc/qcom_sysmon.ko
 qmi_helpers.ko	drivers/soc/qcom/qmi_helpers.ko
 qrtr.ko	net/qrtr/qrtr.ko

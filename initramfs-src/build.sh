@@ -122,24 +122,29 @@ fi
 fw=$(find "$stage/lib/firmware" -type f | wc -l)
 
 # ---- 4. kernel modules built from source ----------------------------------
-mods=0
-while IFS=$'\t' read -r rel src; do
-	case "$rel" in ''|\#*) continue ;; esac
-	[ -f "$MODULES_DIR/$src" ] || die "module missing: $MODULES_DIR/$src
-       build them first: ./build.sh kernel"
-	mkdir -p "$(dirname "$stage/lib/modules/$VER/$rel")"
-	install -m 0644 "$MODULES_DIR/$src" "$stage/lib/modules/$VER/$rel"
-	mods=$((mods + 1))
-done < "$here/modules.tsv"
-
-# ---- 5. modprobe index and load order -------------------------------------
 moddir="$stage/lib/modules/$VER"
 module_metadata="$MODULES_DIR"
 if [ "${PREBUILT:-0}" = 1 ]; then
 	module_metadata="$MODULES_DIR/.."
 fi
 install -m 0644 "$module_metadata"/modules.builtin{,.modinfo} "$moddir/"
-awk -F '\t' '$1 != "" && $1 !~ /^#/ { print $1 }' "$here/modules.tsv" > "$moddir/modules.order"
+: > "$moddir/modules.order"
+mods=0
+while IFS=$'\t' read -r rel src availability; do
+	case "$rel" in ''|\#*) continue ;; esac
+	if [ ! -f "$MODULES_DIR/$src" ]; then
+		if grep -Fxq "kernel/$src" "$moddir/modules.builtin" || [ "$availability" = if-built ]; then
+			continue
+		fi
+		die "module missing: $MODULES_DIR/$src
+       build them first: ./build.sh kernel"
+	fi
+	install -Dm0644 "$MODULES_DIR/$src" "$moddir/$rel"
+	printf '%s\n' "$rel" >> "$moddir/modules.order"
+	mods=$((mods + 1))
+done < "$here/modules.tsv"
+
+# ---- 5. modprobe index and load order -------------------------------------
 # depmod returns success for unresolved symbols, so inspect diagnostics.
 if ! depmod -e -F "${SYSTEM_MAP:-$MODULES_DIR/System.map}" -b "$stage" "$VER" 2> "$stage/depmod.log" ||
    [ -s "$stage/depmod.log" ]; then
