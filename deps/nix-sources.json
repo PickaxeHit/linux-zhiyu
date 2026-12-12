@@ -26,26 +26,26 @@
     "url": "https://github.com/PickaxeHit/linux-zhiyu-firmware.git"
   },
   "kernel-source": {
-    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/48bda57d667ee3b1fc1bbeb44e19ed71d45dbba0",
+    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/ffe94a78f791b2c3b17b0289f1edcd945a965471",
     "fetcher": "unpacked",
-    "hash": "sha256-uFFq8gWDBn5G2YUKeSDhqXlMhOsWAQ+t589PzbISjOQ=",
-    "rev": "48bda57d667ee3b1fc1bbeb44e19ed71d45dbba0",
+    "hash": "sha256-JK2zTBdjpIYc4YzzB1Y0H8L1nyOKmxrakxlSuRNkh8c=",
+    "rev": "ffe94a78f791b2c3b17b0289f1edcd945a965471",
     "url": "https://github.com/PickaxeHit/linux-kernel-zhiyu.git",
     "version": "7.3.7"
   },
   "libcamera/0.7": {
-    "archive": "https://codeload.github.com/PickaxeHit/libcamera-zhiyu/tar.gz/332b91cb463216003b10792f5fa7b7a12073946d",
+    "archive": "https://codeload.github.com/PickaxeHit/libcamera-zhiyu/tar.gz/5fe88cec1f172988679261e865463e47d9e81408",
     "fetcher": "unpacked",
-    "hash": "sha256-op4KBOSyI1KpfG4VYlUdwCzPqHRZxzbOHQXylnfQrAI=",
-    "rev": "332b91cb463216003b10792f5fa7b7a12073946d",
+    "hash": "sha256-ncQU2qP6l9/lT10MBJGhdbiO9nZI7+wgzW78XDw7bzs=",
+    "rev": "5fe88cec1f172988679261e865463e47d9e81408",
     "url": "https://github.com/PickaxeHit/libcamera-zhiyu.git",
     "version": "0.7.2"
   },
   "libcamera/0.8": {
-    "archive": "https://codeload.github.com/PickaxeHit/libcamera-zhiyu/tar.gz/1226e39800bb56aa0568ff83c5a27950e2a9ef80",
+    "archive": "https://codeload.github.com/PickaxeHit/libcamera-zhiyu/tar.gz/305f381e9c6aec02aaa8cf6d2b0632e29602c82b",
     "fetcher": "unpacked",
-    "hash": "sha256-S767dk7ENBrglaiUx2JA1BoEtIx0nl/awxS4sUKVhNs=",
-    "rev": "1226e39800bb56aa0568ff83c5a27950e2a9ef80",
+    "hash": "sha256-yZVmriZwTr1tlEBW+gaQwUBBi96HzAbbHTftpvF6tOs=",
+    "rev": "305f381e9c6aec02aaa8cf6d2b0632e29602c82b",
     "url": "https://github.com/PickaxeHit/libcamera-zhiyu.git",
     "version": "0.8.0"
   },
