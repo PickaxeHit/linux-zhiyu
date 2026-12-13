@@ -20,7 +20,7 @@ if git show "$sha:deps/package-sources.json" > "$work/package-sources.json" 2>/d
     python3 scripts/package_set.py fedora "$rpms" --kernel --userspace --policy "$work/package-sources.json"
 fi
 names=(linux-zhiyu-modules linux-zhiyu-headers linux-zhiyu-firmware linux-zhiyu-images
-       libcamera-zhiyu zhiyu-sensord "${upstream_packages[@]}")
+       libcamera-zhiyu zhiyu-sensord zhiyu-camerad "${upstream_packages[@]}")
 packages=("$rpms"/*.rpm)
 # libcamera-zhiyu is published in more than one ABI version, everything else
 # in exactly one.

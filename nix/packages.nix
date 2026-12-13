@@ -10,6 +10,7 @@ let
   hardware = import ./hardware.nix { inherit pkgs sources; };
   keymint = import ./keymint.nix { inherit pkgs sources; };
   qsg = import ./qslotguard.nix { inherit pkgs sources; };
+  camread = import ./camread.nix { inherit pkgs sources; };
   mkInitramfs =
     kernel:
     import ./initramfs.nix {
@@ -38,6 +39,7 @@ let
     hardware
     // keymint
     // qsg
+    // camread
     // initramfs
     // defaultImages
     // {

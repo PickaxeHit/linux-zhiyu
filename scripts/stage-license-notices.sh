@@ -8,7 +8,7 @@ dest=$stage/usr/share/licenses/$name
 install -Dm644 "$root/LICENSE.md" "$dest/NOTICE.md"
 
 case "$name" in
-    linux-zhiyu-modules|linux-zhiyu-headers|linux-zhiyu-images|zhiyu-sensord)
+    linux-zhiyu-modules|linux-zhiyu-headers|linux-zhiyu-images|zhiyu-sensord|zhiyu-camerad)
         install -m644 "${KS:-$root/kernel-source}/LICENSES/preferred/GPL-2.0" "$dest/GPL-2.0.txt"
         ;;
 esac
