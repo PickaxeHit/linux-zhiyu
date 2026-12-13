@@ -7,7 +7,7 @@ stage="$PWD/$STAGE_ROOT"
 mkdir -p "$build" "$stage"
 libdir=lib
 case $DISTRO in debian) libdir=lib/aarch64-linux-gnu;; fedora) libdir=lib64;; esac
-for n in zhiyu-qrtr sensh hexagonrpc qcom-va-driver qbootctl; do rm -rf "$build/$n" "$stage/$n"; done
+for n in zhiyu-qrtr sensh hexagonrpc qcom-va-driver; do rm -rf "$build/$n" "$stage/$n"; done
 if [[ $DISTRO == debian || $DISTRO == void ]]; then
     qmic=$(python3 scripts/deps.py path qmic)
     make -C "$qmic" -j"${JOBS:-1}"
@@ -126,17 +126,6 @@ if [[ $DISTRO == arch || $DISTRO == fedora || $DISTRO == void ]]; then
         PKG_DESC='Qualcomm Iris V4L2 VA-API driver' \
         PKG_ARCH_DEPENDS='glibc gcc-libs libva libdrm mesa libglvnd' \
         scripts/emit-package.sh "$stage/qcom-va-driver" "$PACKAGE_OUT"
-fi
-if [[ $DISTRO == void ]]; then
-    qboot=$(python3 scripts/deps.py path qbootctl)
-    meson setup "$build/qbootctl" "$qboot" --buildtype=release --prefix=/usr --libdir=lib
-    meson compile -C "$build/qbootctl" -j"${JOBS:-1}"
-    DESTDIR="$stage/qbootctl" meson install -C "$build/qbootctl" --no-rebuild
-    install -Dm644 "$qboot/LICENSE" "$stage/qbootctl/usr/share/licenses/qbootctl/LICENSE"
-    test -x "$stage/qbootctl/usr/bin/qbootctl"
-    PKG_NAME=qbootctl PKG_VERSION=0.0.20250324 PKG_LICENSE=GPL-3.0-or-later \
-        PKG_DESC='Qualcomm boot slot controller' \
-        scripts/emit-package.sh "$stage/qbootctl" "$PACKAGE_OUT"
 fi
 
 # QSlotGuard is built in each distribution container from the same source pin.

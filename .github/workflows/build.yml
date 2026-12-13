@@ -299,7 +299,7 @@ jobs:
               xbps-install -Suy xbps
               xbps-install -Suy
               xbps-install -y libcamera
-              xbps-install -y --repository=/repo linux-zhiyu-modules linux-zhiyu-headers linux-zhiyu-firmware linux-zhiyu-images libcamera-zhiyu zhiyu-sensord zhiyu-camerad qcom-va-driver qbootctl qslotguard
+              xbps-install -y --repository=/repo linux-zhiyu-modules linux-zhiyu-headers linux-zhiyu-firmware linux-zhiyu-images libcamera-zhiyu zhiyu-sensord zhiyu-camerad qcom-va-driver qslotguard
               # OCI images may supply /proc/mounts rather than the symlink
               # recorded by Void base-files. Normalize only that known case.
               if [ "$(readlink /etc/mtab)" = /proc/mounts ]; then
@@ -311,11 +311,10 @@ jobs:
               set -x
               for service in hexagonrpcd-adsp-rootpd hexagonrpcd-adsp-sensorspd zhiyu-sensord; do test -x "/etc/sv/$service/run"; done
               test -x /usr/bin/sensh
-              test -x /usr/bin/qbootctl
               for driver in v4l2 msm qcom; do test -f "/usr/lib/dri/${driver}_drv_video.so"; done
               loader=/usr/lib/ld-linux-aarch64.so.1
               test -x "$loader"
-              for binary in /usr/bin/qbootctl /usr/bin/qsg /usr/bin/zhiyu-sensord /usr/lib/libzhiyu-camread.so /usr/bin/sensh /usr/bin/hexagonrpcd /usr/lib/dri/v4l2_drv_video.so /usr/lib/libcamera.so.*; do
+              for binary in /usr/bin/qsg /usr/bin/zhiyu-sensord /usr/lib/libzhiyu-camread.so /usr/bin/sensh /usr/bin/hexagonrpcd /usr/lib/dri/v4l2_drv_video.so /usr/lib/libcamera.so.*; do
                 test -f "$binary"
                 deps=$("$loader" --list "$binary")
                 echo "$deps"

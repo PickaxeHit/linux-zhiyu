@@ -2,7 +2,6 @@
   "debian": {
     "system": [
       "hexagonrpcd",
-      "qbootctl",
       "libqrtr1",
       "qrtr-tools",
       "qcom-va-driver"
@@ -25,7 +24,6 @@
   "arch": {
     "aur": [
       "qrtr",
-      "qbootctl",
       "hexagonrpcd"
     ],
     "aur_build_only": [
@@ -48,7 +46,6 @@
   },
   "fedora": {
     "system": [
-      "qbootctl",
       "qmic",
       "qrtr"
     ],
@@ -74,7 +71,6 @@
       "sensh",
       "hexagonrpc",
       "qcom-va-driver",
-      "qbootctl",
       "qslotguard"
     ],
     "build_only": [
@@ -88,14 +84,12 @@
       "hexagonrpc": 1,
       "zhiyu-qrtr": 1,
       "qcom-va-driver": 1,
-      "qbootctl": 1,
       "qslotguard": 1
     }
   },
   "nix": {
     "system": [
       "hexagonrpc",
-      "qbootctl",
       "qmic",
       "qrtr"
     ],
