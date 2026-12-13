@@ -1,0 +1,4 @@
+# Grant logged-in desktop users access to qcom-camss Media Controller and V4L2 subdevs
+# so libzhiyu-camread.so can configure media0 routing and hardware 3A without root.
+SUBSYSTEM=="media", KERNEL=="media[0-9]*", TAG+="uaccess"
+SUBSYSTEM=="video4linux", KERNEL=="v4l-subdev[0-9]*", TAG+="uaccess"

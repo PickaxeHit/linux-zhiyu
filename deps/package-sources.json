@@ -17,6 +17,7 @@
     "published": {
       "libcamera-zhiyu": 2,
       "zhiyu-sensord": 1,
+      "zhiyu-camerad": 1,
       "sensh": 1,
       "qslotguard": 1
     }
@@ -39,6 +40,7 @@
     "published": {
       "libcamera-zhiyu": 1,
       "zhiyu-sensord": 1,
+      "zhiyu-camerad": 1,
       "sensh": 1,
       "qcom-va-driver": 1,
       "qslotguard": 1
@@ -59,6 +61,7 @@
     "published": {
       "libcamera-zhiyu": 2,
       "zhiyu-sensord": 1,
+      "zhiyu-camerad": 1,
       "sensh": 1,
       "hexagonrpc": 1,
       "qcom-va-driver": 1,
@@ -80,6 +83,7 @@
     "published": {
       "libcamera-zhiyu": 1,
       "zhiyu-sensord": 1,
+      "zhiyu-camerad": 1,
       "sensh": 1,
       "hexagonrpc": 1,
       "zhiyu-qrtr": 1,

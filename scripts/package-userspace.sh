@@ -88,3 +88,11 @@ PKG_ARCH_DEPENDS="glibc glib2 kmod sensh hexagonrpcd" \
 PKG_XBPS_DEPENDS="sensh>=0 hexagonrpc>=0 kmod>=0 dbus>=0 runit>=0 coreutils>=0" \
 PKG_RPM_REQUIRES="sensh, kmod" \
 scripts/emit-package.sh "$STAGE_ROOT/zhiyu-sensord" "$PACKAGE_OUT"
+
+rm -rf "$STAGE_ROOT/zhiyu-camerad"
+CAMREAD_BUILD_DIR="$BUILD_ROOT/camread" bash scripts/build-camread.sh   "$STAGE_ROOT/zhiyu-camerad/usr/lib/libzhiyu-camread.so"
+install -Dm644 camread/zhiyu-camread.conf   "$STAGE_ROOT/zhiyu-camerad/etc/zhiyu-camread.conf"
+install -Dm644 camread/99-zhiyu-camread.rules   "$STAGE_ROOT/zhiyu-camerad/usr/lib/udev/rules.d/99-zhiyu-camread.rules"
+install -Dm755 camread/zhiyu-cam   "$STAGE_ROOT/zhiyu-camerad/usr/bin/zhiyu-cam"
+bash scripts/stage-license-notices.sh "$STAGE_ROOT/zhiyu-camerad" zhiyu-camerad
+PKG_NAME=zhiyu-camerad PKG_LICENSE=GPL-2.0-or-later PKG_VERSION=1.0.0 PKG_DESC="V4L2 single-plane bridge, media0 router and IFE980 3A/CDAF preload library for zhiyu" PKG_DEB_DEPENDS="libc6" PKG_ARCH_DEPENDS="glibc" PKG_XBPS_DEPENDS="glibc>=0" scripts/emit-package.sh "$STAGE_ROOT/zhiyu-camerad" "$PACKAGE_OUT"

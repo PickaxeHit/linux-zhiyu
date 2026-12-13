@@ -110,17 +110,28 @@ in
     hardware.firmware = [ p.firmware ];
     hardware.graphics.enable = lib.mkDefault true;
     hardware.graphics.extraPackages = lib.optional cfg.videoAcceleration p.qcom-va-driver;
-    services.udev.packages = lib.mkAfter [ p.udev-rules ];
+    services.udev.packages = lib.mkAfter (
+      [ p.udev-rules ] ++ lib.optional cfg.camera.enable p.zhiyu-camerad
+    );
     boot.extraModprobeConfig = builtins.readFile ../configs/modprobe.d/99-zhiyu-no-trace.conf;
 
     environment.systemPackages = [
       p.flasher
       p.qslotguard
     ]
-    ++ lib.optional cfg.camera.enable camera.upstream;
+    ++ lib.optionals cfg.camera.enable [
+      camera.upstream
+      p.zhiyu-camerad
+    ];
     systemd.packages = [ p.qslotguard ];
     systemd.services.qsg-mark-successful.wantedBy = [ "multi-user.target" ];
     environment.etc."machine-info".text = "CHASSIS=tablet\n";
+    environment.etc."zhiyu-camread.conf" = lib.mkIf cfg.camera.enable {
+      source = lib.mkDefault "${p.zhiyu-camerad}/etc/zhiyu-camread.conf";
+    };
+    environment.etc."zhiyu/libzhiyu-camread.so" = lib.mkIf cfg.camera.enable {
+      source = "${p.zhiyu-camerad}/lib/libzhiyu-camread.so";
+    };
     environment.etc."alsa/ucm2".source = ucm;
     environment.sessionVariables.ALSA_CONFIG_UCM2 = ucm;
     systemd.user.services.wireplumber = lib.mkIf (

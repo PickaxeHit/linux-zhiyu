@@ -1,0 +1,83 @@
+#!/bin/sh
+set -eu
+
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
+CONF_FILE="$CONF_DIR/zhiyu-camread.conf"
+LIB_PATH="/usr/lib/libzhiyu-camread.so"
+if [ ! -f "$LIB_PATH" ] && [ -f "/usr/lib64/libzhiyu-camread.so" ]; then
+    LIB_PATH="/usr/lib64/libzhiyu-camread.so"
+elif [ ! -f "$LIB_PATH" ] && [ -f "/usr/lib/aarch64-linux-gnu/libzhiyu-camread.so" ]; then
+    LIB_PATH="/usr/lib/aarch64-linux-gnu/libzhiyu-camread.so"
+fi
+
+usage() {
+    cat <<EOF
+Usage:
+  zhiyu-cam run <command...>                      Run an app with libzhiyu-camread.so preloaded
+  zhiyu-cam set <rear|front|all> <size> [fps]     Save routing preferences to $CONF_FILE
+                                                  size: 720p | 1080p | 540p | 480p | auto | WxH
+                                                  fps:  auto | 60 | 30
+  zhiyu-cam status                                Show active config files and settings
+EOF
+}
+
+cmd="${1:-}"
+case "$cmd" in
+    run)
+        shift
+        [ $# -gt 0 ] || { usage >&2; exit 2; }
+        if [ -n "${LD_PRELOAD:-}" ]; then
+            export LD_PRELOAD="$LIB_PATH:$LD_PRELOAD"
+        else
+            export LD_PRELOAD="$LIB_PATH"
+        fi
+        exec "$@"
+        ;;
+    set)
+        target="${2:-}"
+        size="${3:-}"
+        fps="${4:-}"
+        [ -n "$target" ] && [ -n "$size" ] || { usage >&2; exit 2; }
+        mkdir -p "$CONF_DIR"
+        [ -f "$CONF_FILE" ] || cp /etc/zhiyu-camread.conf "$CONF_FILE" 2>/dev/null || : > "$CONF_FILE"
+        set_kv() {
+            key="$1"; val="$2"
+            if grep -q "^[[:space:]]*${key}[[:space:]]*=" "$CONF_FILE" 2>/dev/null; then
+                sed -i "s|^[[:space:]]*${key}[[:space:]]*=.*|${key} = ${val}|" "$CONF_FILE"
+            else
+                printf '%s = %s\n' "$key" "$val" >> "$CONF_FILE"
+            fi
+        }
+        case "$target" in
+            rear)
+                set_kv rear_size "$size"
+                [ -n "$fps" ] && set_kv rear_fps "$fps"
+                ;;
+            front)
+                set_kv front_size "$size"
+                [ -n "$fps" ] && set_kv front_fps "$fps"
+                ;;
+            all)
+                set_kv rear_size "$size"
+                set_kv front_size "$size"
+                [ -n "$fps" ] && set_kv rear_fps "$fps"
+                [ -n "$fps" ] && set_kv front_fps "$fps"
+                ;;
+            *)
+                usage >&2; exit 2
+                ;;
+        esac
+        echo "Updated $CONF_FILE:"
+        grep -v '^[[:space:]]*#' "$CONF_FILE" | grep -v '^[[:space:]]*$' || true
+        ;;
+    status)
+        echo "Library: $LIB_PATH"
+        echo "System config (/etc/zhiyu-camread.conf):"
+        [ -f /etc/zhiyu-camread.conf ] && grep -v '^[[:space:]]*#' /etc/zhiyu-camread.conf | grep -v '^[[:space:]]*$' || echo "  (none)"
+        echo "User config ($CONF_FILE):"
+        [ -f "$CONF_FILE" ] && grep -v '^[[:space:]]*#' "$CONF_FILE" | grep -v '^[[:space:]]*$' || echo "  (none)"
+        ;;
+    *)
+        usage
+        ;;
+esac

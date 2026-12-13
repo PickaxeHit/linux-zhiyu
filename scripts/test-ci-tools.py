@@ -103,7 +103,7 @@ class Tests(unittest.TestCase):
                 bin_dir = p/'bin'; bin_dir.mkdir()
                 rpms = p/'rpms'; rpms.mkdir()
                 names = ['linux-zhiyu-'+n for n in ('modules','headers','firmware','images')]
-                names += ['libcamera-zhiyu','zhiyu-sensord','hexagonrpc','sensh']
+                names += ['libcamera-zhiyu','zhiyu-sensord','zhiyu-camerad','hexagonrpc','sensh']
                 packages = [n+'-1-2.aarch64.rpm' for n in names]
                 packages.append('libcamera-zhiyu-2-2.aarch64.rpm')
                 for name in packages: (rpms/name).touch()

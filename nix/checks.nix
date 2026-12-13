@@ -19,6 +19,7 @@ in
     libcamera-0_7
     libcamera-0_8
     sensord
+    zhiyu-camerad
     sensh
     hexagonrpc
     ;
