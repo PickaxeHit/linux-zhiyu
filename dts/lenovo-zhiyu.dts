@@ -426,6 +426,8 @@
 			power-domains = <0x03 0x04 0x00>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x700>;
+			dynamic-power-coefficient = <0xee>;
 			phandle = <0x0d>;
 
 			l2-cache {
@@ -445,6 +447,8 @@
 			power-domains = <0x05 0x04 0x00>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x700>;
+			dynamic-power-coefficient = <0xee>;
 			phandle = <0x0e>;
 		};
 
@@ -457,6 +461,8 @@
 			power-domains = <0x06 0x04 0x00>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x700>;
+			dynamic-power-coefficient = <0xee>;
 			phandle = <0x0f>;
 		};
 
@@ -469,6 +475,8 @@
 			power-domains = <0x07 0x04 0x00>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x700>;
+			dynamic-power-coefficient = <0xee>;
 			phandle = <0x10>;
 		};
 
@@ -481,6 +489,8 @@
 			power-domains = <0x08 0x04 0x00>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x700>;
+			dynamic-power-coefficient = <0xee>;
 			phandle = <0x11>;
 		};
 
@@ -493,6 +503,8 @@
 			power-domains = <0x09 0x04 0x00>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x700>;
+			dynamic-power-coefficient = <0xee>;
 			phandle = <0x12>;
 		};
 
@@ -505,6 +517,8 @@
 			power-domains = <0x0b 0x04 0x01>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x766>;
+			dynamic-power-coefficient = <0x24c>;
 			phandle = <0x13>;
 
 			l2-cache {
@@ -524,6 +538,8 @@
 			power-domains = <0x0c 0x04 0x01>;
 			power-domain-names = "psci", "perf";
 			#cooling-cells = <0x02>;
+			capacity-dmips-mhz = <0x766>;
+			dynamic-power-coefficient = <0x24c>;
 			phandle = <0x14>;
 		};
 
