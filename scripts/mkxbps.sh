@@ -11,8 +11,9 @@ mkdir -p "$out"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -a "$stage/." "$work/"
-# Boot images are not automatically flashed on Void. Use the supplied updater explicitly.
-if [[ $name == hexagonrpc ]]; then
+if [[ -n ${PKG_XBPS_INSTALL:-} ]]; then
+    install -m755 "$PKG_XBPS_INSTALL" "$work/INSTALL"
+elif [[ $name == hexagonrpc ]]; then
     install -m755 scripts/void/hexagonrpc.INSTALL "$work/INSTALL"
 fi
 meta=$(python3 scripts/void/elf-deps.py "$work" && printf "END\n")

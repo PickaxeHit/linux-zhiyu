@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    post)
+        /usr/libexec/zhiyu/update-boot-images.sh
+        ;;
+esac
