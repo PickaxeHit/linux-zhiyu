@@ -10508,7 +10508,14 @@
 				vcm: actuator@c {
 					compatible = "dongwoon,dw9807-vcm";
 					reg = <0x0c>;
-					vdd-supply = <&cam_vaf>;
+					/*
+					 * cam_vaf is already toggled by ov13b10's vaf-supply during
+					 * streaming, and this actuator only responds on I2C while
+					 * the sensor is powered.  Do not bind vdd-supply here:
+					 * otherwise any daemon holding /dev/v4l-subdev* open
+					 * (such as WirePlumber's libcamera monitor) keeps cam_vaf
+					 * enabled and the coil energized indefinitely.
+					 */
 					/*
 					 * The lens only travels over part of the DAC's 0..1023
 					 * range; beyond it the coil pulls the lens into its
