@@ -26,12 +26,12 @@
     "url": "https://github.com/PickaxeHit/linux-zhiyu-firmware.git"
   },
   "kernel-source": {
-    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/a85517bbf49e055376c480e415925c5b7cecb627",
+    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/6d9b376b16aa61f79ba1516e65afda8e62ad52d1",
     "fetcher": "unpacked",
-    "hash": "sha256-v5ZY4IrHoxZiYddmzTj52UaHDtfHXfa4HBch1NhpqIc=",
-    "rev": "a85517bbf49e055376c480e415925c5b7cecb627",
+    "hash": "sha256-iDO6wAoRM1LPvNiWOmwB8Vqs8fZ0VYAyaf7A6UzRsYg=",
+    "rev": "6d9b376b16aa61f79ba1516e65afda8e62ad52d1",
     "url": "https://github.com/PickaxeHit/linux-kernel-zhiyu.git",
-    "version": "7.3.7"
+    "version": "7.4.0"
   },
   "libcamera/0.7": {
     "archive": "https://codeload.github.com/PickaxeHit/libcamera-zhiyu/tar.gz/cc87c6de52a5830c9f05cfaf743d72e5b13fe1dc",

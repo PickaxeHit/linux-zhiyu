@@ -1,4 +1,7 @@
-{ pkgs, kernelSource ? null }:
+{
+  pkgs,
+  kernelSource ? null,
+}:
 let
   sources = import ./sources.nix { inherit pkgs; };
   source = if kernelSource == null then sources.kernel-source else kernelSource;
