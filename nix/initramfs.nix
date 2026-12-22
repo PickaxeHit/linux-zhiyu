@@ -14,7 +14,9 @@ let
     stdenv.mkDerivation {
       pname = "zhiyu-${name}";
       inherit (source) version src;
-      depsBuildBuild = [ pkgs.buildPackages.stdenv.cc ];
+      depsBuildBuild = pkgs.lib.optionals (stdenv.cc.targetPrefix != "") [
+        pkgs.buildPackages.stdenv.cc
+      ];
       nativeBuildInputs = [ pkgs.file ] ++ inputs;
       buildCommand = ''
         mkdir -p src/initramfs-src "$out/bin"

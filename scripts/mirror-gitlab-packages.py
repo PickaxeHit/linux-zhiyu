@@ -143,10 +143,18 @@ class Registry:
             raise ValueError(f"GitLab upload failed for {package}/{name}: HTTP {status} (curl {result.returncode})")
 
     def verify(self, package, expected):
-        actual = self.files(package)
-        for name, digest in expected.items():
-            if actual.get(name) != digest:
-                raise ValueError(f"GitLab checksum mismatch: {package}/{name}")
+        # GitLab's package_files API can briefly lag behind a successful PUT.
+        for delay in (1, 2, 4, 8, None):
+            actual = self.files(package)
+            mismatched = [
+                name for name, digest in expected.items()
+                if actual.get(name) != digest
+            ]
+            if not mismatched:
+                return
+            if delay is None:
+                raise ValueError(f"GitLab checksum mismatch: {package}/{mismatched[0]}")
+            sleep(delay)
 
     def check_public(self, package, names):
         for name in names:
