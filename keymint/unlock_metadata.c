@@ -225,13 +225,12 @@ int main(int argc,char **argv) {
  explicit_bzero(kek,sizeof kek);
  explicit_bzero(request,sizeof request);
  begin_msg(0x3111);head(5,2);u(34);u(operation);u(35);bstr(enc+12,en-12);check(send("UNWRAP_3111",&n),"UNWRAP_3111");
- size_t ln=extract_blob(response+8,n,lt,sizeof lt);printf("LT_BYTES=%zu\n",ln);if(ln!=250)fail("unexpected LT blob size");
+ size_t ln=extract_blob(response+8,n,lt,sizeof lt);printf("LT_BYTES=%zu\n",ln);if(!ln||ln>512)fail("unexpected LT blob size");
  begin_msg(0x311d);head(5,1);u(23);bstr(lt,ln);check(send("CONVERT",&n),"CONVERT");
- size_t epn=extract_blob(response+8,n,ephemeral,sizeof ephemeral);if(epn!=100)fail("unexpected ephemeral key size");
+ size_t epn=extract_blob(response+8,n,ephemeral,sizeof ephemeral);printf("EPHEMERAL_BYTES=%zu\n",epn);if(epn!=100)fail("unexpected ephemeral key size");
  int fd=open(argv[2],O_CREAT|O_EXCL|O_NOFOLLOW|O_WRONLY,0600);if(fd<0){perror(argv[2]);return 1;}
  ssize_t written=write(fd,ephemeral,epn);if(written!=(ssize_t)epn||fsync(fd)){close(fd);unlink(argv[2]);fail("cannot save ephemeral key");}close(fd);
  explicit_bzero(ephemeral,sizeof ephemeral);explicit_bzero(lt,sizeof lt);explicit_bzero(appid,sizeof appid);explicit_bzero(response,sizeof response);
- printf("EPHEMERAL_BYTES=%zu\n",epn);
  Object_release(km);Object_release(appobj);Object_release(app);Object_release(env);Object_release(root);
  return 0;
 }

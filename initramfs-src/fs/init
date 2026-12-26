@@ -606,6 +606,74 @@ echo "--- last kernel messages ---"
 dmesg 2>/dev/null | tail -20
 echo "======================================="
 
+start_usb_rescue() {
+	mountpoint -q /sys/kernel/config 2>/dev/null || 		mount -t configfs none /sys/kernel/config 2>/dev/null || true
+
+	udc=
+	i=0
+	while [ -z "$udc" ] && [ "$i" -lt 20 ]; do
+		for u in /sys/class/udc/*; do
+			[ -e "$u" ] || continue
+			udc=${u##*/}
+			break
+		done
+		[ -n "$udc" ] || sleep 0.25
+		i=$((i + 1))
+	done
+	if [ -z "$udc" ]; then
+		log "USB-RESCUE: no UDC available"
+		return 1
+	fi
+
+	g=/sys/kernel/config/usb_gadget/zhiyu
+	if [ ! -d "$g" ]; then
+		mkdir -p "$g/strings/0x409" "$g/configs/c.1/strings/0x409" "$g/functions/ncm.usb0"
+		echo 0x1d6b > "$g/idVendor"
+		echo 0x0104 > "$g/idProduct"
+		echo 0x0100 > "$g/bcdDevice"
+		echo 0x0200 > "$g/bcdUSB"
+		echo "Lenovo" > "$g/strings/0x409/manufacturer"
+		echo "Zhiyu Rescue" > "$g/strings/0x409/product"
+		echo "zhiyu-rescue" > "$g/strings/0x409/serialnumber"
+		echo "NCM Rescue" > "$g/configs/c.1/strings/0x409/configuration"
+		ln -sf "$g/functions/ncm.usb0" "$g/configs/c.1/"
+	fi
+	echo "$udc" > "$g/UDC" 2>/dev/null || {
+		log "USB-RESCUE: failed to bind UDC $udc"
+		return 1
+	}
+
+	i=0
+	while [ ! -d /sys/class/net/usb0 ] && [ "$i" -lt 20 ]; do
+		sleep 0.25
+		i=$((i + 1))
+	done
+	if [ ! -d /sys/class/net/usb0 ]; then
+		log "USB-RESCUE: usb0 did not appear"
+		return 1
+	fi
+
+	ip link set usb0 up
+	ip addr replace 172.16.42.1/24 dev usb0
+	cat > /tmp/udhcpd.conf <<'UDHCPD'
+start 172.16.42.2
+end 172.16.42.20
+interface usb0
+lease_file /tmp/udhcpd.leases
+opt subnet 255.255.255.0
+opt lease 3600
+UDHCPD
+	: > /tmp/udhcpd.leases
+	udhcpd /tmp/udhcpd.conf 2>/dev/null || true
+	telnetd -l /bin/sh -b 172.16.42.1 -p 23 2>/dev/null || true
+	log "USB-RESCUE: NCM up on usb0 (172.16.42.1/24, telnet:23)"
+}
+
+echo "rescue  : USB NCM 172.16.42.1 (telnet:23)"
+echo "keys    : Vol+ x5 -> bootloader | Vol- x5 -> qsg -s -w && reboot"
+[ -x /bin/zhiyu-rescue-keys ] && /bin/zhiyu-rescue-keys &
+start_usb_rescue &
+
 echo 'ZHIYU_CONSOLE_READY'
 while :; do
 	setsid cttyhack /bin/sh

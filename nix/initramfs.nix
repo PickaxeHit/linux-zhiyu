@@ -55,7 +55,8 @@ let
       cp ${../initramfs-src/src/btaddr.c} btaddr.c
       cp ${../initramfs-src/src/charger.c} charger.c
       cp ${../initramfs-src/src/zhiyu-boot-select.c} zhiyu-boot-select.c
-      for helper in btaddr charger zhiyu-boot-select; do
+      cp ${../initramfs-src/src/zhiyu-rescue-keys.c} zhiyu-rescue-keys.c
+      for helper in btaddr charger zhiyu-boot-select zhiyu-rescue-keys; do
         $CC -static -Os -Wall -Wextra -Werror "$helper.c" -o "$out/bin/$helper"
       done
     '';
