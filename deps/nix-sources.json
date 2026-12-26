@@ -26,10 +26,10 @@
     "url": "https://github.com/PickaxeHit/linux-zhiyu-firmware.git"
   },
   "kernel-source": {
-    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/ba80ef3fc41653aed1a1a775bf20812a381cda14",
+    "archive": "https://codeload.github.com/PickaxeHit/linux-kernel-zhiyu/tar.gz/5614b1fc976597497b65b3983205c7f8db8810bf",
     "fetcher": "unpacked",
-    "hash": "sha256-0y9Wtchg0wGjHxS+7XYgbO7p7F3zCf/lK4EgMKPXeps=",
-    "rev": "ba80ef3fc41653aed1a1a775bf20812a381cda14",
+    "hash": "sha256-FFgJvZ+hrz495QwKtILAHYBmzlJ2671P9eqQI8aycsE=",
+    "rev": "5614b1fc976597497b65b3983205c7f8db8810bf",
     "url": "https://github.com/PickaxeHit/linux-kernel-zhiyu.git",
     "version": "7.4.0"
   },
