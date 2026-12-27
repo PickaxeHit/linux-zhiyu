@@ -101,11 +101,19 @@ def main():
                 continue
             emit(mod, ph, frozenset())
 
+    # Emit non-audio (phase 4) modules before audio (phase 5) so that a
+    # top-level module like wcd939x-usbss.ko (needed by DisplayPort/msm_dpu
+    # before /bin/charger runs) is not accidentally dragged into phase 5 just
+    # because "audio/snd-soc-wcd939x.ko" sorts alphabetically before it.
+    for mod in sorted(deps):
+        if mod in emitted or mod.startswith("audio/"):
+            continue
+        emit(mod, REST_PHASE, frozenset())
+
     for mod in sorted(deps):
         if mod in emitted:
             continue
-        ph = AUDIO_PHASE if mod.startswith("audio/") else REST_PHASE
-        emit(mod, ph, frozenset())
+        emit(mod, AUDIO_PHASE, frozenset())
 
     # A phase-4 module that depends on an audio module drags it into phase 4,
     # i.e. before the ADSP is up.  Nothing should need that: flag it, because

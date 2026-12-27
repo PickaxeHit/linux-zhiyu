@@ -41,6 +41,20 @@ static int read_number(const char *path)
 	return value;
 }
 
+static bool fb_ready(void)
+{
+	FILE *file = fopen("/sys/class/graphics/fb0/name", "r");
+	char name[32] = { 0 };
+	bool ok = false;
+
+	if (file) {
+		if (fgets(name, sizeof(name), file))
+			ok = strncmp(name, "msmdrmfb", 8) == 0;
+		fclose(file);
+	}
+	return ok;
+}
+
 static bool set_brightness(const char *path, int value)
 {
 	FILE *file = fopen(path, "w");
@@ -384,14 +398,13 @@ int main(void)
 		}
 		if (path)
 			brightness = read_number(path);
-		if (key >= 0 && online == 1 && tty && brightness >= 0 && access("/sys/class/graphics/fb0", F_OK) == 0)
+		if (key >= 0 && online == 1 && tty && brightness >= 0 && fb_ready())
 			break;
 		sleep(1);
 	}
-	if (key < 0 || online < 0 || !tty || brightness < 0 ||
-	    access("/sys/class/graphics/fb0", F_OK) != 0) {
-		fprintf(stderr, "charger: devices unavailable (key=%d, USB=%d, tty=%d, backlight=%d)\n",
-			key, online, tty != NULL, brightness);
+	if (key < 0 || online < 0 || !tty || brightness < 0 || !fb_ready()) {
+		fprintf(stderr, "charger: devices unavailable (key=%d, USB=%d, tty=%d, backlight=%d, fb=%d)\n",
+			key, online, tty != NULL, brightness, fb_ready());
 		return 1;
 	}
 
